@@ -1,0 +1,58 @@
+{
+    "version": "0.7.1",
+    "description": "Entity-level semantic merge driver for Git that resolves false conflicts at function, class and key level",
+    "homepage": "https://github.com/Ataraxy-Labs/weave",
+    "license": "MIT OR Apache-2.0",
+    "notes": [
+        "Run 'weave setup' inside a repository, or 'weave setup --global' for every repository, to install it as the Git merge driver.",
+        "Git invokes weave-driver.exe on every merge, so keep this package on PATH. 'weave setup --off' restores Git's default merge behavior.",
+        "If 'weave setup' warns that 'weave-driver' was not found, ignore it: the driver is still configured and Git resolves weave-driver.exe from PATH during merges."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": [
+                "https://github.com/Ataraxy-Labs/weave/releases/download/v0.7.1/weave-cli-x86_64-pc-windows-msvc.zip",
+                "https://github.com/Ataraxy-Labs/weave/releases/download/v0.7.1/weave-driver-x86_64-pc-windows-msvc.zip",
+                "https://github.com/Ataraxy-Labs/weave/releases/download/v0.7.1/weave-mcp-x86_64-pc-windows-msvc.zip"
+            ],
+            "hash": [
+                "1a5bfb56b5e819fb249c9f81dba43c0bf99fafa89004d86c51a6fd610b7e4ab7",
+                "701faa96cc037fbbe1f68aef53a5e3f9b626a451dcf662dfc551e3513aa20f34",
+                "f3093d14e408270659876d31f54595a7ff081dfdd8b1e8ecb807dfa4e38e47e0"
+            ]
+        }
+    },
+    "bin": [
+        "weave.exe",
+        "weave-driver.exe",
+        "weave-mcp.exe"
+    ],
+    "checkver": {
+        "github": "https://github.com/Ataraxy-Labs/weave"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": [
+                    "https://github.com/Ataraxy-Labs/weave/releases/download/v$version/weave-cli-x86_64-pc-windows-msvc.zip",
+                    "https://github.com/Ataraxy-Labs/weave/releases/download/v$version/weave-driver-x86_64-pc-windows-msvc.zip",
+                    "https://github.com/Ataraxy-Labs/weave/releases/download/v$version/weave-mcp-x86_64-pc-windows-msvc.zip"
+                ],
+                "hash": [
+                    {
+                        "url": "https://github.com/Ataraxy-Labs/weave/releases/download/v$version/checksums.txt",
+                        "regex": "([a-fA-F0-9]{64})\\s+$basename"
+                    },
+                    {
+                        "url": "https://github.com/Ataraxy-Labs/weave/releases/download/v$version/checksums.txt",
+                        "regex": "([a-fA-F0-9]{64})\\s+$basename"
+                    },
+                    {
+                        "url": "https://github.com/Ataraxy-Labs/weave/releases/download/v$version/checksums.txt",
+                        "regex": "([a-fA-F0-9]{64})\\s+$basename"
+                    }
+                ]
+            }
+        }
+    }
+}
