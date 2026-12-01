@@ -948,3 +948,92 @@ Describe 'Airhand relay server package contracts' {
         $decision.Assets.Count | Should -Be 1
     }
 }
+
+Describe 'Weave merge driver package contracts' {
+    It 'ships the CLI, merge driver and MCP server from one official Windows release' {
+        $manifest = Get-ForwardManifest 'weave'
+        $version = $manifest['version']
+
+        $manifest['homepage'] | Should -BeExactly 'https://github.com/Ataraxy-Labs/weave'
+        $manifest['license'] | Should -BeExactly 'MIT OR Apache-2.0'
+        $manifest['checkver']['github'] | Should -BeExactly 'https://github.com/Ataraxy-Labs/weave'
+        $manifest['architecture'].Count | Should -Be 1
+        $urls = @($manifest['architecture']['64bit']['url'])
+        $urls.Count | Should -Be 3
+        $urls[0] | Should -BeExactly "https://github.com/Ataraxy-Labs/weave/releases/download/v$version/weave-cli-x86_64-pc-windows-msvc.zip"
+        $urls[1] | Should -BeExactly "https://github.com/Ataraxy-Labs/weave/releases/download/v$version/weave-driver-x86_64-pc-windows-msvc.zip"
+        $urls[2] | Should -BeExactly "https://github.com/Ataraxy-Labs/weave/releases/download/v$version/weave-mcp-x86_64-pc-windows-msvc.zip"
+        $hashes = @($manifest['architecture']['64bit']['hash'])
+        $hashes.Count | Should -Be 3
+        foreach ($hash in $hashes) { $hash | Should -Match '^[a-fA-F0-9]{64}$' }
+        $bins = @($manifest['bin'])
+        $bins.Count | Should -Be 3
+        $bins[0] | Should -BeExactly 'weave.exe'
+        $bins[1] | Should -BeExactly 'weave-driver.exe'
+        $bins[2] | Should -BeExactly 'weave-mcp.exe'
+        foreach ($field in @('installer', 'uninstaller', 'pre_install', 'post_install', 'persist', 'shortcuts', 'depends')) {
+            $manifest.Contains($field) | Should -BeFalse -Because "the release archives are plain binaries and need no $field"
+        }
+    }
+
+    It 'binds each future artifact to its own checksums.txt line' {
+        $manifest = Get-ForwardManifest 'weave'
+        $template = $manifest['autoupdate']['architecture']['64bit']
+        $version = '9999.0.0'
+        $urls = @($template['url'] | ForEach-Object { Expand-ForwardTemplate $_ $version })
+        $hashes = @($template['hash'])
+        $expected = @(('a' * 64), ('b' * 64), ('c' * 64))
+        $lines = @(
+            $expected[0] + '  weave-cli-x86_64-pc-windows-msvc.zip',
+            $expected[1] + '  weave-driver-x86_64-pc-windows-msvc.zip',
+            $expected[2] + '  weave-mcp-x86_64-pc-windows-msvc.zip'
+        ) -join "`n"
+
+        $urls.Count | Should -Be 3
+        $hashes.Count | Should -Be 3
+        for ($i = 0; $i -lt $urls.Count; $i++) {
+            $hashUrl = Expand-ForwardTemplate $hashes[$i]['url'] $version
+            $basename = [IO.Path]::GetFileName(([Uri]$urls[$i]).AbsolutePath)
+            $regex = (Expand-ForwardTemplate $hashes[$i]['regex'] $version).Replace('$basename', [regex]::Escape($basename))
+            $hashUrl | Should -BeExactly "https://github.com/Ataraxy-Labs/weave/releases/download/v$version/checksums.txt"
+            $match = [regex]::Match($lines, $regex)
+            $match.Success | Should -BeTrue -Because "the template must find $basename in checksums.txt"
+            $match.Groups[1].Value | Should -BeExactly $expected[$i]
+        }
+    }
+
+    It 'accepts a future three-artifact update through the real policy' {
+        $before = Get-ForwardManifest 'weave'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']['architecture']['64bit']
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = @($template['url'] | ForEach-Object { Expand-ForwardTemplate $_ $version })
+        $after['architecture']['64bit']['hash'] = @(('d' * 64), ('e' * 64), ('f' * 64))
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeTrue -Because $decision.Reason
+        $decision.Assets.Count | Should -Be 3
+        for ($i = 0; $i -lt 3; $i++) {
+            $decision.Assets[$i].Architecture | Should -BeExactly '64bit'
+            $decision.Assets[$i].Url | Should -BeExactly $after['architecture']['64bit']['url'][$i]
+            $decision.Assets[$i].Hash | Should -BeExactly $after['architecture']['64bit']['hash'][$i]
+        }
+    }
+
+    It 'rejects a future update that swaps the CLI and driver artifacts' {
+        $before = Get-ForwardManifest 'weave'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']['architecture']['64bit']
+        $after['version'] = $version
+        $urls = @($template['url'] | ForEach-Object { Expand-ForwardTemplate $_ $version })
+        $urls[0], $urls[1] = $urls[1], $urls[0]
+        $after['architecture']['64bit']['url'] = $urls
+        $after['architecture']['64bit']['hash'] = @(('d' * 64), ('e' * 64), ('f' * 64))
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeFalse
+        $decision.Reason | Should -Match 'url'
+    }
+}
