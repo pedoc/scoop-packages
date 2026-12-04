@@ -14,6 +14,7 @@
             "hash": "427558b26864675ec1dde0f1ba621345a89bc9ffcb1987ecf61a5e54467d381a"
         }
     },
+    "bin": "magpie.exe",
     "shortcuts": [
         [
             "magpie.exe",

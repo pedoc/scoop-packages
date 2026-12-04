@@ -1054,14 +1054,27 @@ Describe 'Magpie AI latest channel package contracts' {
         }
         $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/yetone/magpie-releases/releases/download/v$version/magpie-windows-amd64.exe#/magpie.exe"
         $manifest['architecture']['arm64']['url'] | Should -BeExactly "https://github.com/yetone/magpie-releases/releases/download/v$version/magpie-windows-arm64.exe#/magpie.exe"
+        $manifest['bin'] | Should -BeExactly 'magpie.exe' -Because 'the exe answers full CLI subcommands and must be reachable from PATH'
         $manifest['shortcuts'].Count | Should -Be 1
         $manifest['shortcuts'][0][0] | Should -BeExactly 'magpie.exe'
         $manifest['shortcuts'][0][1] | Should -BeExactly 'Magpie (Latest)'
         foreach ($scope in @($manifest, $manifest['architecture']['64bit'], $manifest['architecture']['arm64'])) {
-            foreach ($field in @('bin', 'installer', 'uninstaller', 'pre_install', 'post_install', 'persist', 'depends')) {
+            foreach ($field in @('installer', 'uninstaller', 'pre_install', 'post_install', 'persist', 'depends')) {
                 $scope.Contains($field) | Should -BeFalse -Because "the portable executable needs no $field"
             }
         }
+    }
+
+    It 'keeps the stable-channel sibling on its own channel with the same CLI entry' {
+        $manifest = Get-ForwardManifest 'magpie-ai'
+        $version = $manifest['version']
+
+        $manifest['checkver']['url'] | Should -BeExactly 'https://usemagpie.ai/api/latest?channel=stable'
+        $manifest['checkver']['jsonpath'] | Should -BeExactly '$.version'
+        $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/yetone/magpie-releases/releases/download/v$version/magpie-windows-amd64.exe#/magpie.exe"
+        $manifest['architecture']['arm64']['url'] | Should -BeExactly "https://github.com/yetone/magpie-releases/releases/download/v$version/magpie-windows-arm64.exe#/magpie.exe"
+        $manifest['bin'] | Should -BeExactly 'magpie.exe' -Because 'the exe answers full CLI subcommands and must be reachable from PATH'
+        $manifest['shortcuts'][0][1] | Should -BeExactly 'Magpie' -Because 'the stable shortcut keeps the plain name; the latest package uses Magpie (Latest)'
     }
 
     It 'binds each architecture hash to its own SHA256SUMS line by asset name' {
