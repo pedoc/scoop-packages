@@ -1,17 +1,17 @@
 {
-    "version": "0.1.5575",
+    "version": "0.1.5625",
     "description": "Unified model, provider, and gateway manager for AI coding agents (latest version).",
     "homepage": "https://usemagpie.ai",
     "license": "MIT",
     "notes": "This manifest tracks the latest releases of Magpie. For the stable channel, use 'magpie-ai'",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.5575/magpie-windows-amd64.exe#/magpie.exe",
-            "hash": "73e35bd1a950d13a0b81d747515bb5f139d7432672248d822a3816c8cbdd2591"
+            "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.5625/magpie-windows-amd64.exe#/magpie.exe",
+            "hash": "deedcc76976f22826855756d0d1acaf5255d6d9fad273a9a981a797a02fe720d"
         },
         "arm64": {
-            "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.5575/magpie-windows-arm64.exe#/magpie.exe",
-            "hash": "427558b26864675ec1dde0f1ba621345a89bc9ffcb1987ecf61a5e54467d381a"
+            "url": "https://github.com/yetone/magpie-releases/releases/download/v0.1.5625/magpie-windows-arm64.exe#/magpie.exe",
+            "hash": "3a23e69dd5b7ff7b5bf9129e6c96608984db28957622d81b7c473ae882b1643e"
         }
     },
     "bin": "magpie.exe",
