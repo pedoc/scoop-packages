@@ -1037,3 +1037,100 @@ Describe 'Weave merge driver package contracts' {
         $decision.Reason | Should -Match 'url'
     }
 }
+
+Describe 'Magpie AI latest channel package contracts' {
+    It 'ships one renamed portable exe per architecture with a distinct latest shortcut' {
+        $manifest = Get-ForwardManifest 'magpie-ai-latest'
+        $version = $manifest['version']
+
+        $manifest['homepage'] | Should -BeExactly 'https://usemagpie.ai'
+        $manifest['license'] | Should -BeExactly 'MIT'
+        $manifest['checkver']['url'] | Should -BeExactly 'https://usemagpie.ai/api/latest?channel=latest'
+        $manifest['checkver']['jsonpath'] | Should -BeExactly '$.version'
+        $manifest['architecture'].Count | Should -Be 2
+        foreach ($arch in @('64bit', 'arm64')) {
+            $manifest['architecture'].Contains($arch) | Should -BeTrue
+            $manifest['architecture'][$arch]['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
+        }
+        $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/yetone/magpie-releases/releases/download/v$version/magpie-windows-amd64.exe#/magpie.exe"
+        $manifest['architecture']['arm64']['url'] | Should -BeExactly "https://github.com/yetone/magpie-releases/releases/download/v$version/magpie-windows-arm64.exe#/magpie.exe"
+        $manifest['shortcuts'].Count | Should -Be 1
+        $manifest['shortcuts'][0][0] | Should -BeExactly 'magpie.exe'
+        $manifest['shortcuts'][0][1] | Should -BeExactly 'Magpie (Latest)'
+        foreach ($scope in @($manifest, $manifest['architecture']['64bit'], $manifest['architecture']['arm64'])) {
+            foreach ($field in @('bin', 'installer', 'uninstaller', 'pre_install', 'post_install', 'persist', 'depends')) {
+                $scope.Contains($field) | Should -BeFalse -Because "the portable executable needs no $field"
+            }
+        }
+    }
+
+    It 'binds each architecture hash to its own SHA256SUMS line by asset name' {
+        $manifest = Get-ForwardManifest 'magpie-ai-latest'
+        $template = $manifest['autoupdate']
+        $version = '9999.0.0'
+        $hashUrl = Expand-ForwardTemplate $template['hash']['url'] $version
+        $hashUrl | Should -BeExactly '$baseurl/SHA256SUMS'
+        $template['architecture']['64bit'].Contains('hash') | Should -BeFalse -Because 'the shared SHA256SUMS template serves both architectures'
+        $template['architecture']['arm64'].Contains('hash') | Should -BeFalse -Because 'the shared SHA256SUMS template serves both architectures'
+
+        # A shuffled SHA256SUMS with decoy magpie-cli lines: name binding must win over position.
+        $expected = @{ '64bit' = 'a' * 64; 'arm64' = 'b' * 64 }
+        $lines = @(
+            ('c' * 64) + '  magpie-cli-windows-arm64.exe',
+            $expected['arm64'] + '  magpie-windows-arm64.exe',
+            ('d' * 64) + '  magpie-cli-windows-amd64.exe',
+            $expected['64bit'] + '  magpie-windows-amd64.exe'
+        ) -join "`n"
+
+        foreach ($arch in @('64bit', 'arm64')) {
+            $url = Expand-ForwardTemplate $template['architecture'][$arch]['url'] $version
+            $clean = $url.Split('#')[0]
+            $baseurl = $clean.Substring(0, $clean.LastIndexOf('/'))
+            $basename = [IO.Path]::GetFileName(([Uri]$url).AbsolutePath)
+            $resolvedHashUrl = $hashUrl.Replace('$baseurl', $baseurl)
+            $regex = (Expand-ForwardTemplate $template['hash']['regex'] $version).Replace('$basename', [regex]::Escape($basename))
+            $resolvedHashUrl | Should -BeExactly "https://github.com/yetone/magpie-releases/releases/download/v$version/SHA256SUMS"
+            $match = [regex]::Match($lines, $regex)
+            $match.Success | Should -BeTrue -Because "the template must find $basename in SHA256SUMS"
+            $match.Groups[1].Value | Should -BeExactly $expected[$arch]
+        }
+    }
+
+    It 'accepts a future two-architecture update through the real policy' {
+        $before = Get-ForwardManifest 'magpie-ai-latest'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']['architecture']
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['64bit']['url'] $version
+        $after['architecture']['64bit']['hash'] = 'd' * 64
+        $after['architecture']['arm64']['url'] = Expand-ForwardTemplate $template['arm64']['url'] $version
+        $after['architecture']['arm64']['hash'] = 'e' * 64
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeTrue -Because $decision.Reason
+        $decision.Assets.Count | Should -Be 2
+        foreach ($arch in @('64bit', 'arm64')) {
+            $asset = @($decision.Assets | Where-Object Architecture -eq $arch)
+            $asset.Count | Should -Be 1
+            $asset[0].Url | Should -BeExactly $after['architecture'][$arch]['url']
+            $asset[0].Hash | Should -BeExactly $after['architecture'][$arch]['hash']
+        }
+    }
+
+    It 'rejects a future update that swaps the amd64 and arm64 artifacts' {
+        $before = Get-ForwardManifest 'magpie-ai-latest'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']['architecture']
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['arm64']['url'] $version
+        $after['architecture']['64bit']['hash'] = 'd' * 64
+        $after['architecture']['arm64']['url'] = Expand-ForwardTemplate $template['64bit']['url'] $version
+        $after['architecture']['arm64']['hash'] = 'e' * 64
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeFalse
+        $decision.Reason | Should -Match 'url'
+    }
+}
