@@ -2,7 +2,7 @@ name: Update Scoop manifests
 
 on:
   schedule:
-    - cron: '17 2,14 * * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       apps:

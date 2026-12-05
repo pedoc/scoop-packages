@@ -15,7 +15,7 @@ scoop bucket add pedoc https://github.com/pedoc/scoop-packages.git
 | 工作流 | 职责 |
 | --- | --- |
 | [Scoop CI](.github/workflows/ci.yml) | 普通 PR / 主分支提交的只读检查、测试与覆盖率 |
-| [Update Scoop manifests](.github/workflows/update-manifests.yml) | 每天 UTC 02:17、14:17 及手动检查，隔离生成候选、创建或复用 PR、派发校验 |
+| [Update Scoop manifests](.github/workflows/update-manifests.yml) | 每 6 小时（UTC 02:17、08:17、14:17、20:17）及手动检查，隔离生成候选、创建或复用 PR、派发校验 |
 | [Validate and merge Scoop update](.github/workflows/validate-update.yml) | 默认分支可信代码验证指定 PR/head SHA，检查下载 SHA256，最后受控合并 |
 
 **默认只检查，不创建 PR 或合并。** 更新生成发生在临时目录，可能下载软件以计算哈希，但不会安装、启动软件或修改主分支。普通贡献 CI 只有读取权限；发布、状态记录和合并分别使用受限的 job 权限。
