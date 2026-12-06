@@ -1149,16 +1149,16 @@ Describe 'Magpie AI latest channel package contracts' {
 }
 
 Describe 'CodexPlusPlus portable package contracts' {
-    It 'tracks the upstream BigPizzaV3 release and its single x64 portable exe' {
+    It 'tracks the pedoc fork release and its single x64 portable exe' {
         $manifest = Get-ForwardManifest 'CodexPlusPlus'
         $version = $manifest['version']
 
-        $manifest['homepage'] | Should -BeExactly 'https://github.com/BigPizzaV3/CodexPlusPlus'
+        $manifest['homepage'] | Should -BeExactly 'https://github.com/pedoc/CodexPlusPlus'
         $manifest['license'] | Should -BeExactly 'AGPL-3.0'
-        $manifest['checkver']['github'] | Should -BeExactly 'https://github.com/BigPizzaV3/CodexPlusPlus'
+        $manifest['checkver']['github'] | Should -BeExactly 'https://github.com/pedoc/CodexPlusPlus'
         $manifest['architecture'].Count | Should -Be 1
         $manifest['architecture'].Contains('64bit') | Should -BeTrue
-        $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/BigPizzaV3/CodexPlusPlus/releases/download/v$version/CodexPlusPlus-$version-windows-x64.zip"
+        $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/pedoc/CodexPlusPlus/releases/download/v$version/CodexPlusPlus-$version-windows-x64.zip"
         $manifest['architecture']['64bit']['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
         $manifest['shortcuts'].Count | Should -Be 1 -Because 'upstream 2.x ships only codex-plus-plus.exe'
         $manifest['shortcuts'][0][0] | Should -BeExactly 'codex-plus-plus.exe'
@@ -1188,7 +1188,7 @@ Describe 'CodexPlusPlus portable package contracts' {
             ('b' * 64) + '  CodexPlusPlus-9999.0.0-windows-x64-setup.exe',
             ('c' * 64) + "  $basename"
         ) -join "`n"
-        $hashUrl.Replace('$baseurl', $baseurl) | Should -BeExactly "https://github.com/BigPizzaV3/CodexPlusPlus/releases/download/v$version/SHA256SUMS.txt"
+        $hashUrl.Replace('$baseurl', $baseurl) | Should -BeExactly "https://github.com/pedoc/CodexPlusPlus/releases/download/v$version/SHA256SUMS.txt"
         $match = [regex]::Match($lines, $regex)
         $match.Success | Should -BeTrue -Because "the template must find $basename in SHA256SUMS.txt"
         $match.Groups[1].Value | Should -BeExactly ('c' * 64)
