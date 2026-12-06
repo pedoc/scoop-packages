@@ -1147,3 +1147,65 @@ Describe 'Magpie AI latest channel package contracts' {
         $decision.Reason | Should -Match 'url'
     }
 }
+
+Describe 'CodexPlusPlus portable package contracts' {
+    It 'tracks the upstream BigPizzaV3 release and its single x64 portable exe' {
+        $manifest = Get-ForwardManifest 'CodexPlusPlus'
+        $version = $manifest['version']
+
+        $manifest['homepage'] | Should -BeExactly 'https://github.com/BigPizzaV3/CodexPlusPlus'
+        $manifest['license'] | Should -BeExactly 'AGPL-3.0'
+        $manifest['checkver']['github'] | Should -BeExactly 'https://github.com/BigPizzaV3/CodexPlusPlus'
+        $manifest['architecture'].Count | Should -Be 1
+        $manifest['architecture'].Contains('64bit') | Should -BeTrue
+        $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/BigPizzaV3/CodexPlusPlus/releases/download/v$version/CodexPlusPlus-$version-windows-x64.zip"
+        $manifest['architecture']['64bit']['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
+        $manifest['shortcuts'].Count | Should -Be 1 -Because 'upstream 2.x ships only codex-plus-plus.exe'
+        $manifest['shortcuts'][0][0] | Should -BeExactly 'codex-plus-plus.exe'
+        $manifest['shortcuts'][0][1] | Should -BeExactly 'CodexPlusPlus'
+        foreach ($scope in @($manifest, $manifest['architecture']['64bit'])) {
+            foreach ($field in @('installer', 'uninstaller', 'pre_install', 'post_install', 'persist', 'depends')) {
+                $scope.Contains($field) | Should -BeFalse -Because "the portable package needs no $field"
+            }
+        }
+    }
+
+    It 'binds the autoupdate hash to the x64 archive line in SHA256SUMS.txt' {
+        $manifest = Get-ForwardManifest 'CodexPlusPlus'
+        $template = $manifest['autoupdate']
+        $version = '9999.0.0'
+        $hashUrl = Expand-ForwardTemplate $template['hash']['url'] $version
+        $hashUrl | Should -BeExactly '$baseurl/SHA256SUMS.txt'
+        $template['architecture']['64bit'].Contains('hash') | Should -BeFalse -Because 'the checksum template is shared by the manifest'
+
+        $url = Expand-ForwardTemplate $template['architecture']['64bit']['url'] $version
+        $clean = $url.Split('#')[0]
+        $baseurl = $clean.Substring(0, $clean.LastIndexOf('/'))
+        $basename = [IO.Path]::GetFileName(([Uri]$url).AbsolutePath)
+        $regex = (Expand-ForwardTemplate $template['hash']['regex'] $version).Replace('$basename', [regex]::Escape($basename))
+        $lines = @(
+            ('a' * 64) + '  CodexPlusPlus-9999.0.0-windows-arm64.zip',
+            ('b' * 64) + '  CodexPlusPlus-9999.0.0-windows-x64-setup.exe',
+            ('c' * 64) + "  $basename"
+        ) -join "`n"
+        $hashUrl.Replace('$baseurl', $baseurl) | Should -BeExactly "https://github.com/BigPizzaV3/CodexPlusPlus/releases/download/v$version/SHA256SUMS.txt"
+        $match = [regex]::Match($lines, $regex)
+        $match.Success | Should -BeTrue -Because "the template must find $basename in SHA256SUMS.txt"
+        $match.Groups[1].Value | Should -BeExactly ('c' * 64)
+    }
+
+    It 'accepts a future x64 update through the real policy' {
+        $before = Get-ForwardManifest 'CodexPlusPlus'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $before['autoupdate']['architecture']['64bit']['url'] $version
+        $after['architecture']['64bit']['hash'] = 'd' * 64
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeTrue -Because $decision.Reason
+        $decision.Assets.Count | Should -Be 1
+        $decision.Assets[0].Url | Should -BeExactly $after['architecture']['64bit']['url']
+        $decision.Assets[0].Hash | Should -BeExactly $after['architecture']['64bit']['hash']
+    }
+}
