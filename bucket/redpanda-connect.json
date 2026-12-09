@@ -1,13 +1,13 @@
 {
-    "version": "4.121.0",
+    "version": "4.122.0",
     "description": "Fancy stream processing made operationally mundane",
     "homepage": "https://github.com/redpanda-data/connect",
     "license": "BSL && RCL",
     "notes": "",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/redpanda-data/connect/releases/download/v4.121.0/redpanda-connect_4.121.0_windows_amd64.tar.gz",
-            "hash": "bb0428e18d9272d7283176434480ee80761f96d79308b34cd010721c7caef146"
+            "url": "https://github.com/redpanda-data/connect/releases/download/v4.122.0/redpanda-connect_4.122.0_windows_amd64.tar.gz",
+            "hash": "7418821170aaa567a1ad7ef2b143c4a17a4c681606f9d52f3ec108f1de0528bf"
         }
     },
     "bin": [
