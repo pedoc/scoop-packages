@@ -252,7 +252,7 @@ function Invoke-GithubMerge {
     Assert-GithubPullIdentity -Pull $pull -Repository $Context.Repository -App $Context.App -BaseBranch $Context.BaseBranch -PrNumber $Context.PrNumber -ExpectedHead $Context.ExpectedHead
     $base = Get-GithubBaseState -Repository $Context.Repository -BaseBranch $Context.BaseBranch -App $Context.App -ScoopHome $Context.ScoopHome
     Assert-GithubFreshInput -Evidence $evidence -BaseState $base
-    $response = Invoke-GithubApi -Method PUT -Endpoint "repos/$($Context.Repository)/pulls/$($Context.PrNumber)/merge" -Body @{ sha = $Context.ExpectedHead; merge_method = 'squash' } -Enabled $Context.Enabled -Publish $Context.Publish
+    $response = Invoke-GithubApi -Method PUT -Endpoint "repos/$($Context.Repository)/pulls/$($Context.PrNumber)/merge" -Body @{ sha = $Context.ExpectedHead; merge_method = 'merge' } -Enabled $Context.Enabled -Publish $Context.Publish
     if ($response.merged -isnot [bool] -or -not $response.merged) { throw 'PR was not merged; protections or conflicts may require manual attention.' }
     return Get-GithubUpdateResult -Merged $true -Published $true -Details @{ headSha = $Context.ExpectedHead }
 }

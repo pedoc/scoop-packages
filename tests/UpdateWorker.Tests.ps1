@@ -36,6 +36,21 @@ Describe 'Pinned Scoop discovery evidence' {
         $evidence.Version | Should -BeExactly '2.0.0'
     }
 
+    It 'accepts the normal download-to-compute-hashes update log' {
+        $text = @(
+            'widget: 2.0.0 (scoop version is 1.0.0) autoupdate available'
+            'Autoupdating widget'
+            'Could not find hash in https://api.github.com/repos/acme/widget/releases'
+            'Downloading widget-2.0.0-windows-x64.zip to compute hashes!'
+            'Computed hash: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'
+            'Writing updated widget manifest'
+        ) -join "`n"
+        $evidence = ConvertFrom-ScoopCheckverOutput -App 'widget' -OldVersion '1.0.0' -AllowUpdateLogs -StandardOutput ($text + "`n")
+        $evidence.Status | Should -Be 'resolved'
+        $evidence.Version | Should -BeExactly '2.0.0'
+        $evidence.SourceResolved | Should -BeTrue
+    }
+
     It 'does not confuse exit-zero errors with current' -TestCases @(
         @{ Text = "widget: couldn't match '([\\d.]+)' in https://example.com`n"; Status = 'failed' },
         @{ Text = "widget: couldn't find '$.tag_name' in https://example.com`n"; Status = 'failed' },

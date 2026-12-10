@@ -52,7 +52,9 @@ function ConvertFrom-ScoopCheckverOutput {
     elseif (($version -ceq $OldVersion) -ne ($positive[0] -ceq ($App + ': ' + $version))) { $reason = 'checkver-unexpected-output' }
     elseif (-not $AllowUpdateLogs -and $lines.Count -ne 1) { $reason = 'checkver-unexpected-output' }
     elseif ($AllowUpdateLogs -and @($lines | Where-Object { $_.StartsWith($App + ': ') }).Count -ne 1) { $reason = 'checkver-unexpected-output' }
-    elseif ($diagnostic -match "(?i)couldn't (?:match|find)|could not (?:find hash|update)|\bERROR\b|\bException\b") { $reason = 'source-discovery-failed' }
+    # Scoop normally prints "Could not find hash in ..." before downloading an asset to
+    # compute its hash; only an explicit "Could not update ... failed" is fatal.
+    elseif ($diagnostic -match "(?i)couldn't (?:match|find)|could not update|\bERROR\b|\bException\b") { $reason = 'source-discovery-failed' }
     else { $status = 'resolved'; $reason = 'source-resolved' }
     return [pscustomobject]@{
         Status = $status; Reason = $reason; Version = $version

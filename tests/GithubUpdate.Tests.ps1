@@ -198,7 +198,7 @@ Describe 'GitHub publication authorization and fresh evidence' {
         Should -Invoke Invoke-GithubApi -ModuleName github-update -Times 0 -ParameterFilter { $Method -eq 'PUT' }
     }
 
-    It 'merges using SHA-bound squash only after evidence, fresh inputs and current-run status' {
+    It 'merges with a SHA-bound merge commit only after evidence, fresh inputs and current-run status' {
         Mock Invoke-GithubApi -ModuleName github-update {
             if ($Method -eq 'GET') { return @(@{ context = 'scoop/update-validation'; state = 'success'; creator = @{ login = 'github-actions[bot]' }; target_url = 'https://github.com/owner/repo/actions/runs/123/attempts/2' }) }
             return @{ merged = $true }
@@ -211,7 +211,7 @@ Describe 'GitHub publication authorization and fresh evidence' {
         $result.statusPosted | Should -BeFalse
         Should -Invoke Invoke-GithubApi -ModuleName github-update -Times 1 -ParameterFilter {
             $Method -eq 'PUT' -and $Endpoint -eq 'repos/owner/repo/pulls/17/merge' -and
-            $Body.sha -eq ('a' * 40) -and $Body.merge_method -eq 'squash'
+            $Body.sha -eq ('a' * 40) -and $Body.merge_method -eq 'merge'
         }
     }
 
@@ -728,7 +728,7 @@ Describe 'Small native CLI boundary' {
 
     It 'serializes write JSON over stdin and forces an explicit API method' {
         Mock Invoke-GithubNative -ModuleName github-api { '{"merged":true}' }
-        $result = Invoke-GithubApi -Method PUT -Endpoint ('repos/owner/repo/pulls/17/merge') -Body @{ sha = 'a' * 40; merge_method = 'squash' } -Enabled true -Publish $true
+        $result = Invoke-GithubApi -Method PUT -Endpoint ('repos/owner/repo/pulls/17/merge') -Body @{ sha = 'a' * 40; merge_method = 'merge' } -Enabled true -Publish $true
         $result.merged | Should -BeTrue
         Should -Invoke Invoke-GithubNative -ModuleName github-api -Times 1 -ParameterFilter {
             $Arguments -contains 'PUT' -and $Arguments -contains '--input' -and
