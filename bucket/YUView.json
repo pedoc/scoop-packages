@@ -1,5 +1,5 @@
 {
-    "version": "2.14",
+    "version": "2.16",
     "description": "The Free and Open Source Cross Platform YUV Viewer with an advanced analytics toolset",
     "homepage": "https://github.com/IENT/YUView",
     "license": {
@@ -9,8 +9,8 @@
     "notes": "",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/IENT/YUView/releases/download/v2.14/YUView-Win.zip",
-            "hash": "34d1f04b4930e83c3d0845f523cb5955e79c1684b641ef2afd3d9b051997f353"
+            "url": "https://github.com/IENT/YUView/releases/download/v2.16/YUView-windows-2022.zip",
+            "hash": "9523e7ef3f1919f113498ccb7e1db8522f5beb133f1cfb529c6fd98a6102c003"
         }
     },
     "bin": "YUView.exe",
