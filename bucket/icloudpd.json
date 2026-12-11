@@ -1,5 +1,5 @@
 {
-    "version": "1.32.4",
+    "version": "1.32.4-windows.1",
     "description": "A command-line tool to download photos from iCloud",
     "homepage": "https://github.com/pedoc/icloud_photos_downloader",
     "license": "MIT",
