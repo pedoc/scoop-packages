@@ -1,12 +1,12 @@
 {
-    "version": "2025.6.1",
+    "version": "2026.9.1",
     "description": "An open-source desktop API client for REST, GraphQL, WebSockets, SSE, and gRPC.",
     "homepage": "https://yaak.app/",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/mountain-loop/yaak/releases/download/v2025.6.1/Yaak_2025.6.1_x64-setup.exe#/Yaak-setup.exe",
-            "hash": "sha256:5b7326b89fe6a1c357e1c705a828e086d179df2ea3159ae0a84b9d61b14f0f38"
+            "url": "https://github.com/mountain-loop/yaak/releases/download/v2026.9.1/Yaak_2026.9.1_x64-setup.exe#/Yaak-setup.exe",
+            "hash": "823084c8833add90c5ffd35bf38f49d2b9867f054920b2f22e00662b88a05750"
         }
     },
     "installer": {
