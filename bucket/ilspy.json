@@ -1,5 +1,5 @@
 {
-    "version": "8.1.0.7455",
+    "version": "11.2.0.10050",
     "description": ".NET assembly browser and decompiler.",
     "homepage": "http://ilspy.net",
     "license": "MIT",
@@ -9,8 +9,8 @@
             "extras/windowsdesktop-runtime-lts"
         ]
     },
-    "url": "https://github.com/icsharpcode/ILSpy/releases/download/v8.1/ILSpy_binaries_8.1.0.7455-x64.zip",
-    "hash": "2b7ad51638fd8886df795e63fe45b3fc848e0d90dfdb95a70bb3a32470d7ea8a",
+    "url": "https://github.com/icsharpcode/ILSpy/releases/download/v11.2/ILSpy_windows_11.2.0.10050-x64.zip",
+    "hash": "828cf2796e35ffb2f3b56e9736a4c8a711520dde3f781a7bf47cb460c17db980",
     "bin": "ILSpy.exe",
     "shortcuts": [
         [
