@@ -25,6 +25,6 @@
         "replace": "${ver}"
     },
     "autoupdate": {
-        "url": "https://github.com/icsharpcode/ILSpy/releases/download/$matchTag/$matchAsset"
+        "url": "https://github.com/icsharpcode/ILSpy/releases/download/v$majorVersion.$minorVersion/ILSpy_windows_$version-x64.zip"
     }
 }

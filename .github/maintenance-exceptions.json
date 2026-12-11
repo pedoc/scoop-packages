@@ -42,6 +42,11 @@
             "source": "https://api.github.com/repos/aspect-build/bsdtar-prebuilt/releases/latest"
         },
         {
+            "app": "bz-editor",
+            "reason": "GitLab release asset URLs embed a random 32-hex upload id and a versioned stem; neither is derivable from the version, and the update worker does not carry regex captures into autoupdate.",
+            "source": "https://gitlab.com/api/v4/projects/12653927/releases"
+        },
+        {
             "app": "CodeBuddy",
             "reason": "Pinned vendor installer URL contains build-specific identifiers. Inspected official website bundles did not establish a stable version-to-download API contract for this exact build flavor.",
             "source": "https://www.codebuddy.ai/"
@@ -77,6 +82,11 @@
             "source": "https://defaultprogramseditor.com/"
         },
         {
+            "app": "diagon",
+            "reason": "Release tags advance independently of the Windows asset stem (v1.1.158 publishes diagon-1.1.156-win64.zip); the filename version is not derivable from the tag.",
+            "source": "https://api.github.com/repos/ArthurSonzogni/Diagon/releases/latest"
+        },
+        {
             "app": "diskpd",
             "reason": "Latest v2.3 release explicitly ships amd64 and arm64 only, but this manifest also declares 32bit/x86. No valid updater covers every declared architecture for the latest stable release.",
             "source": "https://github.com/microsoft/diskspd/releases/tag/v2.3"
@@ -90,6 +100,11 @@
             "app": "docfetcher",
             "reason": "Primary SourceForge homepage and best_release.json API could not be verified because TLS certificate validation reports an expired certificate; no current portable Windows release mapping was assumed.",
             "source": "https://docfetcher.sourceforge.io/en/index.html"
+        },
+        {
+            "app": "dukto-qt6",
+            "reason": "Release tag v6.2.0 and asset name dukto_6.2_windows_x64_qt6.7z use different version spellings; the asset version cannot be derived from the tag.",
+            "source": "https://api.github.com/repos/xuzhen/dukto-qt5/releases/latest"
         },
         {
             "app": "duplicate-searcher",
@@ -162,9 +177,19 @@
             "source": "https://sourceforge.net/projects/grub2win/"
         },
         {
+            "app": "gtkhash",
+            "reason": "Latest release v2.0 publishes no Windows binaries, and historical Windows assets embed an independent build number in the filename.",
+            "source": "https://api.github.com/repos/gtkhash/gtkhash/releases/latest"
+        },
+        {
             "app": "hwatch",
             "reason": "Latest Windows asset changed target from pc-windows-gnu to pc-windows-msvc. Pinned extract_dir embeds the GNU target layout, so toolchain and archive compatibility need manual validation.",
             "source": "https://api.github.com/repos/blacknon/hwatch/releases/latest"
+        },
+        {
+            "app": "Icy",
+            "reason": "WordPress media URL embeds the upload year/month path and cannot be derived from the version.",
+            "source": "https://icy.bioimageanalysis.org/wp-json/wp/v2/media?search=Icy_&mime_type=application%2Fzip&per_page=5&_fields=source_url"
         },
         {
             "app": "iSparta",
@@ -187,6 +212,11 @@
             "source": "https://github.com/langhuihui/monibuca/blob/v5.1.6/LICENSE"
         },
         {
+            "app": "mvel2",
+            "reason": "Checkver uses an executable script that sorts mirrored JARs by version; the update worker refuses executable checkver scripts.",
+            "source": "https://api.github.com/repos/pedoc/scoop-packages/releases/tags/asset-mvel2"
+        },
+        {
             "app": "Neptune",
             "reason": "No project license declaration was found in repository metadata, root listing or README. Existing rules also confuse release tag v2.0 with asset version 1.0 and strip version dots. No license or version mapping was invented.",
             "source": "https://github.com/LorenzoDePasquale/FF-Video-Converter/releases/tag/v2.0"
@@ -202,9 +232,24 @@
             "source": "https://www.techpowerup.com/download/nvidia-nvflash/"
         },
         {
+            "app": "openssl1-portable",
+            "reason": "The tracked 1.1.1w Windows asset now lives under unrelated release tags (v3.5.0); the release tag cannot be derived from the asset version.",
+            "source": "https://api.github.com/repos/pedoc/openssl-builds/releases/latest"
+        },
+        {
+            "app": "oracle-datamodeler",
+            "reason": "The Oracle download page returns HTTP 403 to GitHub Actions runners; no accessible version endpoint was found, so scheduled checks cannot resolve a version.",
+            "source": "https://www.oracle.com/database/sqldeveloper/technologies/sql-data-modeler/download/"
+        },
+        {
             "app": "pencil",
             "reason": "Vendor supplies a fixed Windows installer URL but no reliable public version metadata was found on its download page. This is not Evolus Pencil. Proprietary vendor terms repair license metadata without inventing update rules.",
             "source": "https://www.pencil.dev/download"
+        },
+        {
+            "app": "pointofix",
+            "reason": "Download filename appends an independent build sequence (pointofix180de-<n>-direkt.zip) that is not derivable from the version.",
+            "source": "https://www.pointofix.de/download.php"
         },
         {
             "app": "pot-desktop",
@@ -235,6 +280,16 @@
             "app": "Qoder",
             "reason": "Existing checkver has only a changelog URL without a version regex/script. Fetched changelog is a JavaScript shell with no verifiable editor version; a static latest installer alone does not establish a machine-readable version source.",
             "source": "https://qoder.com/changelog"
+        },
+        {
+            "app": "quickhash-gui",
+            "reason": "Download URL requires a WordPress download id; not derivable from the version.",
+            "source": "https://www.quickhash-gui.org/downloads/"
+        },
+        {
+            "app": "redpanda-c++",
+            "reason": "Asset filename embeds the bundled MinGW compiler version (MinGW64_15.3.0); not derivable from the RedPanda-C++ version.",
+            "source": "https://api.github.com/repos/royqh1979/RedPanda-CPP/releases/latest"
         },
         {
             "app": "Ryujinx",

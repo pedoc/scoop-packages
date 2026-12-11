@@ -12,9 +12,7 @@
             "hash": "e44c769fe0675f7b406f6fcc5f93eb504b93684ce1dae6ecd802689ec3e379e5"
         }
     },
-    "bin": [
-        "multica.exe"
-    ],
+    "bin": "multica.exe",
     "checkver": {
         "github": "https://github.com/multica-ai/multica"
     },

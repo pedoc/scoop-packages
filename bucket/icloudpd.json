@@ -25,12 +25,12 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://gh-proxy.org/https://github.com/pedoc/icloud_photos_downloader/releases/download/$matchTag/$matchAsset"
+                "url": "https://gh-proxy.org/https://github.com/pedoc/icloud_photos_downloader/releases/download/v$version/icloudpd-$matchHead-windows-amd64.exe"
             }
         },
         "bin": [
             [
-                "$matchAsset",
+                "icloudpd-$matchHead-windows-amd64.exe",
                 "icloudpd"
             ]
         ]

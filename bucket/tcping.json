@@ -18,7 +18,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/pouriyajamshidi/tcping/releases/download/v$version/$matchAsset"
+                "url": "https://github.com/pouriyajamshidi/tcping/releases/download/v$version/tcping-windows-amd64-static.zip"
             }
         }
     }

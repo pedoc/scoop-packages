@@ -20,7 +20,7 @@
             }
         },
         "hash": {
-            "url": "$baseurl/xcaddy_$version_checksums.txt"
+            "mode": "download"
         }
     }
 }

@@ -22,7 +22,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/Termix-SSH/Termix/releases/download/$matchTag/termix_windows_x64_portable.zip"
+                "url": "https://github.com/Termix-SSH/Termix/releases/download/v$version/termix_windows_x64_portable.zip"
             }
         }
     },

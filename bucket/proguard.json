@@ -18,7 +18,7 @@
         "replace": "${ver}"
     },
     "autoupdate": {
-        "url": "https://github.com/Guardsquare/proguard/releases/download/$matchTag/$matchAsset",
-        "extract_dir": "proguard-$matchArchive"
+        "url": "https://github.com/Guardsquare/proguard/releases/download/v$version/proguard-$version.zip",
+        "extract_dir": "proguard-$version"
     }
 }

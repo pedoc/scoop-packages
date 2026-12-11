@@ -13,9 +13,7 @@
             "hash": "65c315b1466824248566546c8437251f9a133ed173c20fc66ca6604759acd890"
         }
     },
-    "bin": [
-        "ck.exe"
-    ],
+    "bin": "ck.exe",
     "checkver": "github",
     "autoupdate": {
         "architecture": {

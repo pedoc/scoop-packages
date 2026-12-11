@@ -18,6 +18,6 @@
         "replace": "${ver}"
     },
     "autoupdate": {
-        "url": "https://github.com/game1024/OpenSpeedy/releases/download/$matchTag/$matchAsset"
+        "url": "https://github.com/game1024/OpenSpeedy/releases/download/$version/OpenSpeedy-$version-portable-signed.zip"
     }
 }
