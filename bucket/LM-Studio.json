@@ -1,5 +1,5 @@
 {
-    "version": "0.4.10",
+    "version": "0.4.31-1",
     "description": "Run AI models, locally and privately.",
     "homepage": "https://lmstudio.ai",
     "license": {
@@ -8,8 +8,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://installers.lmstudio.ai/win32/x64/0.4.10-1/LM-Studio-0.4.10-1-x64.exe#/LM-Studio-setup.exe",
-            "hash": "ea5e6a690a4d2e734b9d6a0858863af1cca5e093cd0a53e91efd0b968231a001"
+            "url": "https://installers.lmstudio.ai/win32/x64/0.4.31-1/LM-Studio-0.4.31-1-x64.exe#/LM-Studio-setup.exe",
+            "hash": "89b684c3b09154598345b79af3460b91f298a7d3dcb29c149c7e65500df087e4"
         }
     },
     "installer": {
