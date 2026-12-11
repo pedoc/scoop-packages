@@ -19,13 +19,13 @@
     "checkver": {
         "url": "https://api.github.com/repos/bggRGjQaUbCoE/PiliPlus/releases/latest",
         "jsonpath": "$.assets[*].browser_download_url",
-        "regex": "download/(?<tag>(?<ver>[\\d.]+))/(?<asset>PiliPlus_windows_[^/\\s\\\"]+_x64_portable\\.zip)(?![\\w.])",
-        "replace": "${ver}"
+        "regex": "download/(?<tag>(?<ver>[\\d.]+))/(?<asset>PiliPlus_windows_(?<assetver>[\\d.]+)%2B(?<build>\\d+)_x64_portable\\.zip)(?![\\w.])",
+        "replace": "${assetver}+${build}"
     },
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/bggRGjQaUbCoE/PiliPlus/releases/download/$matchTag/$matchAsset"
+                "url": "https://github.com/bggRGjQaUbCoE/PiliPlus/releases/download/$matchHead/PiliPlus_windows_$version_x64_portable.zip"
             }
         }
     }

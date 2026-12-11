@@ -24,7 +24,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/bgreenwell/lstr/releases/download/$matchTag/$matchAsset"
+                "url": "https://github.com/bgreenwell/lstr/releases/download/v$version/lstr-x86_64-pc-windows-msvc.zip"
             }
         }
     }

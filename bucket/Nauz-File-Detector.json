@@ -24,7 +24,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/horsicq/Nauz-File-Detector/releases/download/Beta/$matchAsset"
+                "url": "https://github.com/horsicq/Nauz-File-Detector/releases/download/Beta/NauzFileDetector_win64_portable_$version_x64.zip"
             }
         },
         "shortcuts": [

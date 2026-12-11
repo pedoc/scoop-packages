@@ -25,12 +25,12 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/shadow1ng/fscan/releases/download/$matchTag/$matchFilename"
+                "url": "https://github.com/shadow1ng/fscan/releases/download/v$version/fscan_$version_windows_x64.exe"
             }
         },
         "bin": [
             [
-                "$matchFilename",
+                "fscan_$version_windows_x64.exe",
                 "fscan"
             ]
         ]

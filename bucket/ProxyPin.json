@@ -25,7 +25,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/wanghongenpin/network_proxy_flutter/releases/download/$matchTag/$matchAsset"
+                "url": "https://github.com/wanghongenpin/network_proxy_flutter/releases/download/v$version/proxypin-windows-$version.zip"
             }
         }
     }

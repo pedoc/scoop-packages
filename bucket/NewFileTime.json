@@ -1,7 +1,7 @@
 {
     "version": "7.37",
     "description": "NewFileTime is a Windows tool that provides you easy access to correct or manipulate any of the timestamps for any file and folder on your Microsoft Windows system.",
-    "homepage": "http://www.softwareok.com/?seite=Microsoft/NewFileTime",
+    "homepage": "https://www.softwareok.com/?seite=Microsoft/NewFileTime",
     "license": {
         "identifier": "Freeware",
         "url": "https://www.softwareok.com/?seite=Microsoft/NewFileTime/Eula"
@@ -9,7 +9,7 @@
     "notes": "",
     "architecture": {
         "64bit": {
-            "url": "http://www.softwareok.com/Download/NewFileTime_x64.zip",
+            "url": "https://www.softwareok.com/Download/NewFileTime_x64.zip",
             "hash": "18591e08d66af9b3b6c70b48f085b4f1381ce37c25ab8f6524d6f6ea97897525"
         }
     },
@@ -26,7 +26,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "http://www.softwareok.com/Download/NewFileTime_x64.zip"
+                "url": "https://www.softwareok.com/Download/NewFileTime_x64.zip"
             }
         }
     }

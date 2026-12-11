@@ -27,7 +27,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/PeterStrick/ViVeTool-GUI/releases/download/v$version/$matchAsset"
+                "url": "https://github.com/PeterStrick/ViVeTool-GUI/releases/download/v$version/v1.7_PRE_RELEASE_HOTFIX.zip"
             }
         }
     }

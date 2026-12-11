@@ -318,16 +318,16 @@ Describe 'MiniMax Code portable package contracts' {
         $original = $before | ConvertTo-Json -Depth 100 -Compress
         $after = $original | ConvertFrom-Json -AsHashtable
         $template = $before['autoupdate']
-        $template['url'] | Should -BeExactly 'https://filecdn.minimax.chat/public/minimax-agent-prod/release/MiniMax%20Code%20Setup%20$version.exe#/dl.7z'
+        $template['url'] | Should -BeExactly 'https://filecdn.minimax.chat/public/minimax-agent-prod/release/MiniMax%20Code%20Setup%20$version-x64.exe#/dl.7z'
         $template['hash']['mode'] | Should -BeExactly 'download'
         $template['hash'].Contains('url') | Should -BeFalse
         $template.Contains('architecture') | Should -BeFalse
-        (Expand-ForwardTemplate $template['url'] $before['version']) | Should -BeExactly $before['url']
+        (Expand-ForwardTemplate $template['url'] $before['version']) | Should -BeExactly "https://filecdn.minimax.chat/public/minimax-agent-prod/release/MiniMax%20Code%20Setup%20$($before['version'])-x64.exe#/dl.7z"
         $version = '9999.0.0'
         $after['version'] = $version
         $after['url'] = Expand-ForwardTemplate $template['url'] $version
         $after['hash'] = 'a' * 64
-        $after['url'] | Should -BeExactly "https://filecdn.minimax.chat/public/minimax-agent-prod/release/MiniMax%20Code%20Setup%20$version.exe#/dl.7z"
+        $after['url'] | Should -BeExactly "https://filecdn.minimax.chat/public/minimax-agent-prod/release/MiniMax%20Code%20Setup%20$version-x64.exe#/dl.7z"
         $candidate = $after | ConvertTo-Json -Depth 100 -Compress
 
         $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
@@ -869,7 +869,7 @@ Describe 'Airhand service package contracts' {
         $after['url'] = $futureUrl
         $after['hash'] = 'b' * 64
 
-        $futureUrl | Should -BeExactly "https://github.com/sqlpxc/airhand/releases/download/v$version/Airhand_${version}_x64-setup.exe#/dl.7z"
+        $futureUrl | Should -BeExactly "https://github.com/sqlpxc/airhand/releases/download/v$version/Airhand_${version}_windows-x64-setup.exe#/dl.7z"
         $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
         $decision.Allowed | Should -BeTrue -Because $decision.Reason
         $decision.Assets.Count | Should -Be 1
@@ -878,7 +878,7 @@ Describe 'Airhand service package contracts' {
         ($before | ConvertTo-Json -Depth 100 -Compress) | Should -BeExactly $original
 
         $wrong = $after | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
-        $wrong['url'] = "https://github.com/sqlpxc/airhand/releases/download/v$version/Airhand_${version}_arm64-setup.exe#/dl.7z"
+        $wrong['url'] = "https://github.com/sqlpxc/airhand/releases/download/v$version/Airhand_${version}_windows-arm64-setup.exe#/dl.7z"
         (Get-ManifestUpdateDecision -Before $before -After $wrong -ScoopHome $core).Allowed | Should -BeFalse
         $wrong = $after | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
         $wrong['persist'] = 'config'
@@ -940,9 +940,11 @@ Describe 'Airhand relay server package contracts' {
         $version = '9999.0.0'
         $after['version'] = $version
         $after['url'] = Expand-ForwardTemplate $before['autoupdate']['url'] $version
+        $after['extract_dir'] = Expand-ForwardTemplate $before['autoupdate']['extract_dir'] $version
         $after['hash'] = 'c' * 64
 
-        $after['url'] | Should -BeExactly "https://github.com/sqlpxc/airhand/releases/download/v$version/airhand-server.exe#/airhand-server.exe"
+        $after['url'] | Should -BeExactly "https://github.com/sqlpxc/airhand/releases/download/v$version/airhand-server_${version}_windows-x64.zip"
+        $after['extract_dir'] | Should -BeExactly "airhand-server_${version}_windows-x64"
         $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
         $decision.Allowed | Should -BeTrue -Because $decision.Reason
         $decision.Assets.Count | Should -Be 1

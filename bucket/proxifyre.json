@@ -24,7 +24,7 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/wiresock/proxifyre/releases/download/$matchTag/$matchAsset"
+                "url": "https://github.com/wiresock/proxifyre/releases/download/v$version/ProxiFyre-v$version-x64.zip"
             }
         }
     }
