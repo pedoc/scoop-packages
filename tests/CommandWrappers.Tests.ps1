@@ -147,6 +147,16 @@ Describe 'Offline maintenance commands' {
         { & (Join-Path $binDirectory 'maintenance.ps1') -Mode Verdict -CollectedReportPath $path } | Should -Not -Throw
     }
 
+    It 'defers rate-limited source checks but still rejects real unavailability' {
+        $rateLimited = Join-Path $TestDrive 'rate-limited-verdict.json'
+        [IO.File]::WriteAllText($rateLimited, '{"SelectedCount":2,"Counts":{"current":1,"updated":0,"unavailable":1,"manual":0,"failed":0},"Results":[{"app":"fixture","status":"current","reason":"source-version-equal"},{"app":"throttled","status":"unavailable","reason":"source-unavailable: HTTP 403 rate limit exceeded"}]}')
+        { & (Join-Path $binDirectory 'maintenance.ps1') -Mode Verdict -CollectedReportPath $rateLimited } | Should -Not -Throw
+
+        $real = Join-Path $TestDrive 'real-unavailable-verdict.json'
+        [IO.File]::WriteAllText($real, '{"SelectedCount":2,"Counts":{"current":1,"updated":0,"unavailable":1,"manual":0,"failed":0},"Results":[{"app":"fixture","status":"current","reason":"source-version-equal"},{"app":"offline","status":"unavailable","reason":"source-unavailable: Source timeout"}]}')
+        { & (Join-Path $binDirectory 'maintenance.ps1') -Mode Verdict -CollectedReportPath $real } | Should -Throw
+    }
+
     It 'runs the pinned test entrypoint against a single test file' {
         $tinyTest = Join-Path $TestDrive 'single.Tests.ps1'
         [IO.File]::WriteAllText($tinyTest, "Describe 'Fixture' { It 'passes' { 1 | Should -Be 1 } }")
