@@ -1,13 +1,13 @@
 {
-    "version": "7.0.2",
+    "version": "8.0.2",
     "description": "C# as you know it but with Go-inspired tooling (small, selfcontained, and native executables)",
     "homepage": "https://github.com/bflattened/bflat",
     "license": "GNU Affero General Public License v3.0",
     "notes": "",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/bflattened/bflat/releases/download/v7.0.2/bflat-7.0.2-windows-x64.zip",
-            "hash": "E3F74782F2707B5DF199820811D2CB3B317FD76714E2E0D856363263920D9934"
+            "url": "https://github.com/bflattened/bflat/releases/download/v8.0.2/bflat-8.0.2-windows-x64.zip",
+            "hash": "25b03214c6085607ec2ec5fc86139c93e054edd60266296e708f763455961e7e"
         }
     },
     "bin": "bflat.exe",
