@@ -148,8 +148,24 @@ function Assert-SourceVerdict([string]$Path) {
         $sum += $counts[$state]
     }
     if ($sum -ne $report['SelectedCount'] -or @($report['Results']).Count -ne $sum) { throw 'Source outcomes are incomplete.' }
-    if ($counts['failed'] -or $counts['unavailable'] -or $counts['manual']) {
+    # GitHub API rate limiting is transient infrastructure noise, so defer those checks to
+    # the next run instead of failing the whole source verdict. Real source failures stay fatal.
+    $rateLimitPattern = '(?i)rate[ -]?limit|too many requests'
+    $rateLimited = @($report['Results'] | Where-Object {
+        $_ -is [Collections.IDictionary] -and $_['status'] -ceq 'unavailable' -and [string]$_['reason'] -match $rateLimitPattern
+    })
+    $blocking = @($report['Results'] | Where-Object {
+        $_ -is [Collections.IDictionary] -and
+        ($_['status'] -ceq 'failed' -or ($_['status'] -ceq 'unavailable' -and [string]$_['reason'] -notmatch $rateLimitPattern))
+    })
+    if ($counts['failed'] -or $counts['manual'] -or $blocking.Count) {
         throw 'Some selected packages could not be automatically checked or updated; inspect the per-app report. Healthy siblings are not blocked.'
+    }
+    if ($rateLimited.Count) {
+        $apps = (@($rateLimited | ForEach-Object { [string]$_['app'] }) | Sort-Object) -join ', '
+        $deferred = "GitHub API rate limiting deferred $($rateLimited.Count) source check(s) to the next run: $apps"
+        Write-Information $deferred -InformationAction Continue
+        if ($env:GITHUB_STEP_SUMMARY) { [IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, "`n$deferred`n") }
     }
     $message = if (!$sum) { 'No eligible packages were selected; no update or merge was attempted.' } else { 'The source outcome report is complete. Updated candidates still require their own validation.' }
     Write-Information $message -InformationAction Continue
