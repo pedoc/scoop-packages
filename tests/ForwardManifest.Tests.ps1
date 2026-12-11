@@ -1211,3 +1211,128 @@ Describe 'CodexPlusPlus portable package contracts' {
         $decision.Assets[0].Hash | Should -BeExactly $after['architecture']['64bit']['hash']
     }
 }
+
+Describe 'ToDesk portable package contracts' {
+    It 'unpacks one signed installer into two architecture payloads without installer hooks' {
+        $manifest = Get-ForwardManifest 'todesk'
+        $version = $manifest['version']
+
+        $manifest['url'] | Should -BeExactly "https://update.todesk.com/irrigation/ToDesk_$version.exe#/dl.7z"
+        $manifest['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
+        $manifest['license'] | Should -BeExactly 'Proprietary'
+        $manifest['architecture'].Count | Should -Be 2
+        foreach ($architecture in @('64bit', '32bit')) {
+            $manifest['architecture'].Contains($architecture) | Should -BeTrue
+            foreach ($field in @('url', 'hash', 'extract_dir', 'extract_to', 'installer', 'uninstaller')) {
+                $manifest['architecture'][$architecture].Contains($field) | Should -BeFalse
+            }
+        }
+        foreach ($field in @('installer', 'uninstaller')) {
+            $manifest.Contains($field) | Should -BeFalse
+        }
+        $preInstall64 = @($manifest['architecture']['64bit']['pre_install']) -join "`n"
+        $preInstall32 = @($manifest['architecture']['32bit']['pre_install']) -join "`n"
+        $preInstall64 | Should -Match 'app64\.7z'
+        $preInstall64 | Should -Not -Match 'app32\.7z'
+        $preInstall32 | Should -Match 'app32\.7z'
+        $preInstall32 | Should -Not -Match 'app64\.7z'
+        $postInstall = @($manifest['post_install']) -join "`n"
+        $postInstall | Should -Match 'updater\.exe'
+        $postInstall | Should -Match 'PLUGINSDIR'
+        @($manifest['shortcuts']).Count | Should -Be 1
+        $manifest['shortcuts'][0][0] | Should -BeExactly 'ToDesk.exe'
+        $manifest['shortcuts'][0][1] | Should -BeExactly 'ToDesk'
+        (@($manifest['persist']) -join ',') | Should -BeExactly 'config.ini,mmkv.default,mmkv.default.crc,sentry.json'
+        $notes = @($manifest['notes']) -join "`n"
+        $notes | Should -Match 'scoop update todesk'
+        $notes | Should -Match 'persist'
+        $notes | Should -Match 'ToDesk_Service'
+    }
+
+    It 'matches only the versioned Windows installer name on the official download page' {
+        $manifest = Get-ForwardManifest 'todesk'
+        $manifest['checkver']['url'] | Should -BeExactly 'https://www.todesk.com/download.html'
+        $regex = [regex]::new($manifest['checkver']['regex'])
+        foreach ($fixture in @(
+            'ToDesk_5.5.0.0.exe',
+            'https://update.todesk.com/irrigation/ToDesk_6.0.1.2.exe'
+        )) {
+            $match = $regex.Match($fixture)
+            $match.Success | Should -BeTrue -Because "'$fixture' names a versioned Windows installer"
+            $match.Groups[1].Value | Should -Match '^[0-9]+(\.[0-9]+){2,3}$'
+        }
+        ($regex.Match('ToDesk_6.0.1.2.exe').Groups[1].Value) | Should -BeExactly '6.0.1.2'
+        foreach ($fixture in @('ToDesk_Installer_1006.exe', 'ToDesk_Lite.exe', 'ToDesk_5.5.0.0.apk', 'ToDesk_TV_4.7.205.apk')) {
+            $regex.IsMatch($fixture) | Should -BeFalse -Because "'$fixture' is not a versioned Windows installer"
+        }
+    }
+
+    It 'accepts a future shared download through the real policy without mutating either manifest' {
+        $before = Get-ForwardManifest 'todesk'
+        $original = $before | ConvertTo-Json -Depth 100 -Compress
+        $after = $original | ConvertFrom-Json -AsHashtable
+        $template = $before['autoupdate']
+        $template['url'] | Should -BeExactly 'https://update.todesk.com/irrigation/ToDesk_$version.exe#/dl.7z'
+        $template['hash']['mode'] | Should -BeExactly 'download'
+        $version = '9999.0.0'
+        $after['version'] = $version
+        $after['url'] = Expand-ForwardTemplate $template['url'] $version
+        $after['hash'] = 'a' * 64
+        $candidate = $after | ConvertTo-Json -Depth 100 -Compress
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+
+        $decision.Allowed | Should -BeTrue -Because $decision.Reason
+        $decision.Assets.Count | Should -Be 2
+        (@($decision.Assets.Architecture | Sort-Object) -join ',') | Should -BeExactly '32bit,64bit'
+        foreach ($asset in $decision.Assets) {
+            $asset.Url | Should -BeExactly "https://update.todesk.com/irrigation/ToDesk_$version.exe#/dl.7z"
+            $asset.Hash | Should -BeExactly ('a' * 64)
+        }
+        ($before | ConvertTo-Json -Depth 100 -Compress) | Should -BeExactly $original
+        ($after | ConvertTo-Json -Depth 100 -Compress) | Should -BeExactly $candidate
+    }
+
+    It 'extracts <Payload> for <Architecture> and keeps persist placeholders while removing installer remnants' -ForEach @(
+        @{ Architecture = '64bit'; Payload = 'app64.7z' },
+        @{ Architecture = '32bit'; Payload = 'app32.7z' }
+    ) {
+        $manifest = Get-ForwardManifest 'todesk'
+        $dir = Join-Path $TestDrive "$Architecture/install"
+        $businessFiles = @('ToDesk.exe', 'zagent.exe', 'ToDesk_AiRecorder.dll', 'drivers/tdscreen/tdIdd.inf', 'native/zagent_shared.dll')
+        $fixtureFiles = $businessFiles + @('app64.7z', 'app32.7z', 'updater.exe', '$PLUGINSDIR/skin.zip')
+        foreach ($file in $fixtureFiles) {
+            $path = Join-Path $dir $file
+            New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+            Set-Content -LiteralPath $path -Value $file -NoNewline
+        }
+        function Expand-7zipArchive { param($Path, $DestinationPath) throw 'Archive extraction must be mocked.' }
+        Mock Expand-7zipArchive { param($Path, $DestinationPath) $Path | Should -Exist }
+        Mock Start-Process { throw 'Hook tests must not launch installers.' }
+        Mock Invoke-WebRequest { throw 'Hook tests must not access the network.' }
+        Mock Invoke-RestMethod { throw 'Hook tests must not access the network.' }
+        $preInstall = @($manifest['architecture'][$Architecture]['pre_install']) -join "`n"
+        $postInstall = @($manifest['post_install']) -join "`n"
+
+        & ([scriptblock]::Create($preInstall))
+
+        Should -Invoke Expand-7zipArchive -Times 1 -Exactly -Scope It -ParameterFilter {
+            $Path -eq (Join-Path $dir $Payload) -and $DestinationPath -eq $dir
+        }
+        foreach ($file in @('config.ini', 'mmkv.default', 'mmkv.default.crc', 'sentry.json')) {
+            Join-Path $dir $file | Should -Exist -Because 'Scoop persist needs a file source to create file hardlinks'
+        }
+
+        & ([scriptblock]::Create($postInstall))
+
+        foreach ($remnant in @('$PLUGINSDIR', 'app64.7z', 'app32.7z', 'updater.exe')) {
+            Join-Path $dir $remnant | Should -Not -Exist
+        }
+        foreach ($file in $businessFiles) {
+            Get-Content -LiteralPath (Join-Path $dir $file) -Raw | Should -BeExactly $file
+        }
+        foreach ($file in @('config.ini', 'mmkv.default', 'mmkv.default.crc', 'sentry.json')) {
+            Join-Path $dir $file | Should -Exist
+        }
+    }
+}
