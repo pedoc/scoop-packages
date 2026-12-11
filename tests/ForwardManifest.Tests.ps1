@@ -267,7 +267,7 @@ Describe 'MiniMax Code portable package contracts' {
         $manifest = Get-ForwardManifest 'minimax-code'
         $version = $manifest['version']
 
-        $manifest['url'] | Should -BeExactly "https://filecdn.minimax.chat/public/minimax-agent-prod/release/MiniMax%20Code%20Setup%20$version.exe#/dl.7z"
+        $manifest['url'] | Should -BeExactly "https://filecdn.minimax.chat/public/minimax-agent-prod/release/MiniMax%20Code%20Setup%20$version-x64.exe#/dl.7z"
         $manifest['hash'] | Should -BeOfType [string]
         $manifest['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
         $manifest['architecture'].Count | Should -Be 2
@@ -815,7 +815,7 @@ Describe 'Airhand service package contracts' {
         $manifest['license'] | Should -BeExactly 'MIT'
         $manifest['checkver'] | Should -BeOfType [Collections.IDictionary]
         $manifest['checkver']['github'] | Should -BeExactly 'https://github.com/sqlpxc/airhand'
-        $manifest['url'] | Should -BeExactly "https://github.com/sqlpxc/airhand/releases/download/v$version/Airhand_${version}_x64-setup.exe#/dl.7z"
+        $manifest['url'] | Should -BeExactly "https://github.com/sqlpxc/airhand/releases/download/v$version/Airhand_${version}_windows-x64-setup.exe#/dl.7z"
         $manifest['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
         $manifest['persist'] | Should -BeExactly 'config.toml'
         @($manifest['shortcuts']).Count | Should -Be 1
@@ -924,7 +924,8 @@ Describe 'Airhand relay server package contracts' {
         $manifest['license'] | Should -BeExactly 'MIT'
         $manifest['checkver'] | Should -BeOfType [Collections.IDictionary]
         $manifest['checkver']['github'] | Should -BeExactly 'https://github.com/sqlpxc/airhand'
-        $manifest['url'] | Should -BeExactly "https://github.com/sqlpxc/airhand/releases/download/v$version/airhand-server.exe#/airhand-server.exe"
+        $manifest['url'] | Should -BeExactly "https://github.com/sqlpxc/airhand/releases/download/v$version/airhand-server_${version}_windows-x64.zip"
+        $manifest['extract_dir'] | Should -BeExactly "airhand-server_${version}_windows-x64"
         $manifest['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
         @($manifest['bin']).Count | Should -Be 1
         $manifest['bin'][0][0] | Should -BeExactly 'airhand-server.exe'

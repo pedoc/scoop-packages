@@ -17,6 +17,11 @@
             "source": "https://github.com/iOfficeAI/AionUi/releases/tag/v2.2.2"
         },
         {
+            "app": "apimonitor",
+            "reason": "Vendor serves the only install archive over plain HTTP (HTTPS is unavailable); the update policy requires HTTPS asset URLs, so a version bump can only be applied by hand.",
+            "source": "http://www.rohitab.com/apimonitor"
+        },
+        {
             "app": "arping",
             "reason": "Primary vendor page could not be verified because the TLS handshake timed out; no guessed version rule was added.",
             "source": "https://www.elifulkerson.com/projects/arp-ping.php"
