@@ -1,13 +1,13 @@
 {
-    "version": "2.5.0",
+    "version": "2.8.0",
     "description": "Ping TCP ports using tcping. Inspired by Linux's ping utility. Written in Go",
     "homepage": "https://github.com/pouriyajamshidi/tcping",
     "license": "MIT",
     "notes": "",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/pouriyajamshidi/tcping/releases/download/v2.5.0/tcping_Windows.zip",
-            "hash": "46ff95bedd8f8940f4eb60e07755b1828e02b7d9608d1b3602acfcbc0fb52ba1"
+            "url": "https://github.com/pouriyajamshidi/tcping/releases/download/v2.8.0/tcping-windows-amd64-static.zip",
+            "hash": "123feb4b3060c46f42168b3b22f45fece950120d54c70c255f6477707d96e2b0"
         }
     },
     "bin": "tcping.exe",
