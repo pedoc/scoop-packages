@@ -1,10 +1,10 @@
 {
-    "version": "1.7.7",
+    "version": "3.5.1",
     "description": "🎮 An open-source game speed modifier.[一款开源的游戏变速器]",
     "homepage": "https://github.com/game1024/OpenSpeedy",
     "license": "GPL-3.0",
-    "url": "https://github.com/game1024/OpenSpeedy/releases/download/v1.7.7/Speedy-v1.7.7.zip",
-    "hash": "sha256:39ee4cf6d144a7e764d588b8c9d0a9f231b867fb35dccd4bb9ad39f8d3593189",
+    "url": "https://github.com/game1024/OpenSpeedy/releases/download/3.5.1/OpenSpeedy-3.5.1-portable-signed.zip",
+    "hash": "bb1bc1284531e01ae61993170acc0ec251be2e2cac63352da911f8a2792beb97",
     "shortcuts": [
         [
             "OpenSpeedy.exe",
