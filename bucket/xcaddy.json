@@ -1,12 +1,12 @@
 {
-    "version": "0.4.2",
+    "version": "0.4.7",
     "description": "HTTP/2 web server with automatic HTTPS",
     "homepage": "https://caddyserver.com",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/caddyserver/xcaddy/releases/download/v0.4.2/xcaddy_0.4.2_windows_amd64.zip",
-            "hash": "0c4af33977612acd6c29357f3fb7ed5b78d2ff14a7c9a6fd90e68f3968a53c8b"
+            "url": "https://github.com/caddyserver/xcaddy/releases/download/v0.4.7/xcaddy_0.4.7_windows_amd64.zip",
+            "hash": "9d9f078975f81e3249ffc71f2b919612098429a040d6f600ce1f4e48ba733c2d"
         }
     },
     "bin": "xcaddy.exe",
