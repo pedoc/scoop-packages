@@ -26,6 +26,16 @@ BeforeAll {
             substitute $Text (Get-VersionSubstitution $NewVersion)
         } $Template $Version $core
     }
+
+    # json_path 供 jsonpath hash 模板契约测试使用（例如 Devin 的 manifest.json 提取）。
+    function Invoke-ForwardJsonPath([string]$Json, [string]$JsonPath) {
+        & {
+            param($Text, $Path, $ScoopCore)
+            Set-StrictMode -Off
+            . (Join-Path $ScoopCore 'lib/json.ps1')
+            json_path $Text $Path $null
+        } $Json $JsonPath $core
+    }
 }
 
 Describe 'Verified forward payload layouts' {
@@ -1335,5 +1345,110 @@ Describe 'ToDesk portable package contracts' {
         foreach ($file in @('config.ini', 'mmkv.default', 'mmkv.default.crc', 'sentry.json')) {
             Join-Path $dir $file | Should -Exist
         }
+    }
+}
+
+Describe 'Devin CLI package contracts' {
+    It 'ships both Windows architectures as plain zip bundles with an aliased CLI entry' {
+        $manifest = Get-ForwardManifest 'devin'
+        $version = $manifest['version']
+
+        $manifest['homepage'] | Should -BeExactly 'https://docs.devin.ai/work-with-devin/devin-cli'
+        $manifest['license'] | Should -BeExactly 'Proprietary'
+        $manifest['architecture'].Count | Should -Be 2
+        foreach ($architecture in @('64bit', 'arm64')) {
+            $manifest['architecture'].Contains($architecture) | Should -BeTrue
+            $manifest['architecture'][$architecture]['url'] | Should -BeExactly "https://static.devin.ai/cli/$version/devin-$version-$(if ($architecture -eq '64bit') { 'x86_64' } else { 'aarch64' })-pc-windows.zip"
+            $manifest['architecture'][$architecture]['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
+        }
+        @($manifest['bin']).Count | Should -Be 1
+        $manifest['bin'][0][0] | Should -BeExactly 'bin\devin.exe'
+        $manifest['bin'][0][1] | Should -BeExactly 'devin'
+        $notes = @($manifest['notes']) -join "`n"
+        $notes | Should -Match 'scoop update devin'
+        $notes | Should -Match '%LOCALAPPDATA%\\devin'
+        $notes | Should -Match 'devin update'
+        foreach ($scope in @($manifest, $manifest['architecture']['64bit'], $manifest['architecture']['arm64'])) {
+            foreach ($field in @('installer', 'uninstaller', 'pre_install', 'post_install', 'persist', 'shortcuts', 'depends', 'extract_dir')) {
+                $scope.Contains($field) | Should -BeFalse -Because "the official bundle layout is already installable and needs no $field"
+            }
+        }
+    }
+
+    It 'tracks the promoted version through the official current manifest' {
+        $manifest = Get-ForwardManifest 'devin'
+        $manifest['checkver']['url'] | Should -BeExactly 'https://static.devin.ai/cli/current/manifest.json'
+        $manifest['checkver']['jsonpath'] | Should -BeExactly '$.version'
+    }
+
+    It 'binds each architecture hash to its own platform entry in the versioned manifest' {
+        $manifest = Get-ForwardManifest 'devin'
+        $template = $manifest['autoupdate']['architecture']
+        $other = @{ '64bit' = 'arm64'; 'arm64' = '64bit' }
+        $version = '9999.0.0'
+        $platforms = @{ '64bit' = 'x86_64-pc-windows'; 'arm64' = 'aarch64-pc-windows' }
+        $hashes = @{ '64bit' = 'a' * 64; 'arm64' = 'b' * 64 }
+        # A manifest with the two platform entries: jsonpath key binding must win over position.
+        $fixture = @{
+            version = $version
+            platforms = @{
+                'aarch64-pc-windows' = @{ sha256 = $hashes['arm64'] }
+                'x86_64-pc-windows' = @{ sha256 = $hashes['64bit'] }
+            }
+        } | ConvertTo-Json -Depth 10 -Compress
+
+        foreach ($architecture in @('64bit', 'arm64')) {
+            $url = Expand-ForwardTemplate $template[$architecture]['url'] $version
+            $url | Should -BeExactly "https://static.devin.ai/cli/$version/devin-$version-$($platforms[$architecture]).zip"
+            $hash = $template[$architecture]['hash']
+            $hashUrl = Expand-ForwardTemplate $hash['url'] $version
+            $hashUrl | Should -BeExactly "https://static.devin.ai/cli/$version/manifest.json"
+            # The jsonpath must address the platform by its quoted key, so Scoop's json_path picks the
+            # entry bound to this architecture even if the platforms object reorders.
+            $hash['jsonpath'] | Should -BeExactly ('$.platforms[''' + $platforms[$architecture] + '''].sha256')
+            $extracted = Invoke-ForwardJsonPath $fixture $hash['jsonpath']
+            $extracted | Should -BeExactly $hashes[$architecture] -Because "the template must pick the $($platforms[$architecture]) entry"
+            # The other architecture's entry must not satisfy this template.
+            $crossed = Invoke-ForwardJsonPath $fixture $template[$other[$architecture]]['hash']['jsonpath']
+            $crossed | Should -Not -BeExactly $hashes[$architecture]
+        }
+    }
+
+    It 'accepts a future two-architecture update through the real policy' {
+        $before = Get-ForwardManifest 'devin'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']['architecture']
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['64bit']['url'] $version
+        $after['architecture']['64bit']['hash'] = 'd' * 64
+        $after['architecture']['arm64']['url'] = Expand-ForwardTemplate $template['arm64']['url'] $version
+        $after['architecture']['arm64']['hash'] = 'e' * 64
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeTrue -Because $decision.Reason
+        $decision.Assets.Count | Should -Be 2
+        foreach ($architecture in @('64bit', 'arm64')) {
+            $asset = @($decision.Assets | Where-Object Architecture -eq $architecture)
+            $asset.Count | Should -Be 1
+            $asset[0].Url | Should -BeExactly $after['architecture'][$architecture]['url']
+            $asset[0].Hash | Should -BeExactly $after['architecture'][$architecture]['hash']
+        }
+    }
+
+    It 'rejects a future update that swaps the x86_64 and aarch64 artifacts' {
+        $before = Get-ForwardManifest 'devin'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']['architecture']
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['arm64']['url'] $version
+        $after['architecture']['64bit']['hash'] = 'd' * 64
+        $after['architecture']['arm64']['url'] = Expand-ForwardTemplate $template['64bit']['url'] $version
+        $after['architecture']['arm64']['hash'] = 'e' * 64
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeFalse
+        $decision.Reason | Should -Match 'url'
     }
 }
