@@ -1,12 +1,12 @@
 {
-    "version": "6.5.6",
+    "version": "6.5.7",
     "description": "AI deployment, no more chicken-and-egg.",
     "homepage": "https://github.com/edison7009/EchoBird",
     "license": "AGPL-3.0-or-later",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/edison7009/EchoBird/releases/download/v6.5.6/EchoBird_6.5.6_Windows_x64-setup.exe",
-            "hash": "6f5b63fcd6d47c455e922435341625c315f5e2e5407e7fd5acf1bc6a0efa67a3"
+            "url": "https://github.com/edison7009/EchoBird/releases/download/v6.5.7/EchoBird_6.5.7_Windows_x64-setup.exe",
+            "hash": "8d7186df32f225b9bee0287a58a84d33b88e3dc60fc068431a009517006b9596"
         }
     },
     "shortcuts": [
