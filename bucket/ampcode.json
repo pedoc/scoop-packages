@@ -1,12 +1,12 @@
 {
-    "version": "0.0.1797105643-g70ef0f",
+    "version": "0.0.1797134443-g419ea7",
     "description": "Amp CLI — command line client for Amp",
     "homepage": "https://ampcode.com",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://static.ampcode.com/cli/0.0.1797105643-g70ef0f/amp-windows-x64-baseline.exe",
-            "hash": "8534f05c67a747bcfeee96ec85531c3c817d36422a05baa460ea7a74ed7995a4"
+            "url": "https://static.ampcode.com/cli/0.0.1797134443-g419ea7/amp-windows-x64-baseline.exe",
+            "hash": "5e7e9a9fe18d4f2933614914ae3137d978185a6a5797a4d703155aa8f07a762e"
         }
     },
     "bin": [
