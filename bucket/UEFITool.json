@@ -1,12 +1,12 @@
 {
-    "version": "A77",
+    "version": "A78",
     "description": "UEFI firmware image viewer and editor",
     "homepage": "https://github.com/LongSoft/UEFITool",
     "license": "BSD-2-Clause",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/LongSoft/UEFITool/releases/download/A77/UEFITool_NE_A77_win64.zip",
-            "hash": "c035aba460f26e0040fc04489f55618a9d1e8f97a26db390fb77c6ab65f58526"
+            "url": "https://github.com/LongSoft/UEFITool/releases/download/A78/UEFITool_NE_A78_win64.zip",
+            "hash": "72d3ba9a12f1e9e7e1f7bca8abfe1c1f59b75ef42b225b36090ddec4119e428d"
         }
     },
     "shortcuts": [
