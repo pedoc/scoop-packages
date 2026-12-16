@@ -1559,3 +1559,112 @@ Describe 'Memurai package contracts' {
         (Get-Content -LiteralPath (Join-Path $persist_dir 'memurai.conf') -Raw) | Should -BeExactly "custom`n"
     }
 }
+
+Describe 'Redis Windows package contracts' {
+    It 'ships the official x64 MSYS2 service archive with all Redis tools and persisted config' {
+        $manifest = Get-ForwardManifest 'redis-windows'
+        $version = $manifest['version']
+
+        $manifest['homepage'] | Should -BeExactly 'https://github.com/redis-windows/redis-windows'
+        $manifest['license'] | Should -Match 'Apache-2\.0'
+        $manifest['license'] | Should -Match 'AGPL-3\.0-only'
+        $manifest['architecture'].Count | Should -Be 1
+        $manifest['architecture'].Contains('64bit') | Should -BeTrue
+        $asset = $manifest['architecture']['64bit']
+        $asset['url'] | Should -BeExactly "https://github.com/redis-windows/redis-windows/releases/download/$version/Redis-$version-Windows-x64-msys2-with-Service.zip"
+        $asset['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
+        $asset['extract_dir'] | Should -BeExactly "Redis-$version-Windows-x64-msys2-with-Service"
+        (@($manifest['bin']) -join ',') | Should -BeExactly 'redis-server.exe,redis-cli.exe,redis-benchmark.exe,redis-check-aof.exe,redis-check-rdb.exe,redis-sentinel.exe,RedisService.exe'
+        (@($manifest['persist']) -join ',') | Should -BeExactly 'redis.conf,data'
+        foreach ($scope in @($manifest, $asset)) {
+            foreach ($field in @('installer', 'uninstaller', 'shortcuts', 'depends', 'env_add_path', 'env_set')) {
+                $scope.Contains($field) | Should -BeFalse -Because "the official zip is unpacked directly without $field"
+            }
+        }
+        $notes = @($manifest['notes']) -join "`n"
+        $notes | Should -Match 'RedisService run --foreground'
+        $notes | Should -Match 'local development'
+        $notes | Should -Match 'Main bucket'
+        $notes | Should -Match 'persist'
+    }
+
+    It 'tracks upstream GitHub releases and accepts a future asset update through the real policy' {
+        $before = Get-ForwardManifest 'redis-windows'
+        $before['checkver']['github'] | Should -BeExactly 'https://github.com/redis-windows/redis-windows'
+        $original = $before | ConvertTo-Json -Depth 100 -Compress
+        $after = $original | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']['architecture']['64bit']
+        $template['hash']['mode'] | Should -BeExactly 'download'
+
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['url'] $version
+        $after['architecture']['64bit']['extract_dir'] = Expand-ForwardTemplate $template['extract_dir'] $version
+        $after['architecture']['64bit']['hash'] = 'a' * 64
+
+        $after['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/redis-windows/redis-windows/releases/download/$version/Redis-$version-Windows-x64-msys2-with-Service.zip"
+        $after['architecture']['64bit']['extract_dir'] | Should -BeExactly "Redis-$version-Windows-x64-msys2-with-Service"
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeTrue -Because $decision.Reason
+        $decision.Assets.Count | Should -Be 1
+        $decision.Assets[0].Url | Should -BeExactly $after['architecture']['64bit']['url']
+        $decision.Assets[0].Hash | Should -BeExactly ('a' * 64)
+        ($before | ConvertTo-Json -Depth 100 -Compress) | Should -BeExactly $original
+    }
+
+    It 'rejects a future update that switches archive variant or extract directory' {
+        $before = Get-ForwardManifest 'redis-windows'
+        $version = '9999.0.0'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = "https://github.com/redis-windows/redis-windows/releases/download/$version/Redis-$version-Windows-x64-cygwin-with-Service.zip"
+        $after['architecture']['64bit']['extract_dir'] = Expand-ForwardTemplate $before['autoupdate']['architecture']['64bit']['extract_dir'] $version
+        $after['architecture']['64bit']['hash'] = 'a' * 64
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeFalse
+        $decision.Reason | Should -Match 'url'
+
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $before['autoupdate']['architecture']['64bit']['url'] $version
+        $after['architecture']['64bit']['extract_dir'] = "Redis-$version-Windows-x64-cygwin-with-Service"
+        $after['architecture']['64bit']['hash'] = 'a' * 64
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeFalse
+        $decision.Reason | Should -Match 'extract_dir'
+    }
+
+    It 'writes a first-run redis.conf that points data at the persist directory' {
+        $manifest = Get-ForwardManifest 'redis-windows'
+        $preInstall = @($manifest['pre_install']) -join "`n"
+        $dir = Join-Path $TestDrive 'redis-app'
+        $persist_dir = Join-Path $TestDrive 'redis persist'
+        New-Item -ItemType Directory -Path $dir, $persist_dir -Force | Out-Null
+        [IO.File]::WriteAllText((Join-Path $dir 'redis.conf'), "port 6379`ndir ./`n", [Text.UTF8Encoding]::new($false))
+
+        & ([scriptblock]::Create($preInstall))
+
+        $confPath = Join-Path $dir 'redis.conf'
+        $conf = Get-Content -LiteralPath $confPath -Raw
+        $base = $persist_dir -replace '\\', '/'
+        $conf | Should -Match ('(?m)^dir "' + [regex]::Escape($base) + '/data"$')
+        $conf | Should -Match '(?m)^port 6379$'
+        $bytes = [IO.File]::ReadAllBytes($confPath)
+        ($bytes[0] -eq 0xEF) | Should -BeFalse
+    }
+
+    It 'keeps an existing persisted redis.conf and leaves the fresh sample untouched on update' {
+        $manifest = Get-ForwardManifest 'redis-windows'
+        $preInstall = @($manifest['pre_install']) -join "`n"
+        $dir = Join-Path $TestDrive 'redis-update'
+        $persist_dir = Join-Path $TestDrive 'redis persist-update'
+        New-Item -ItemType Directory -Path $dir, $persist_dir -Force | Out-Null
+        [IO.File]::WriteAllText((Join-Path $dir 'redis.conf'), "port 6379`ndir ./`n")
+        [IO.File]::WriteAllText((Join-Path $persist_dir 'redis.conf'), "custom`n")
+
+        & ([scriptblock]::Create($preInstall))
+
+        (Get-Content -LiteralPath (Join-Path $dir 'redis.conf') -Raw) | Should -BeExactly "port 6379`ndir ./`n"
+        (Get-Content -LiteralPath (Join-Path $persist_dir 'redis.conf') -Raw) | Should -BeExactly "custom`n"
+    }
+}
