@@ -1,12 +1,12 @@
 {
-    "version": "9.1.1",
+    "version": "9.1.2",
     "description": "Scans your project to determine what components you use",
     "homepage": "https://github.com/microsoft/component-detection",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/microsoft/component-detection/releases/download/v9.1.1/component-detection-win-x64.exe",
-            "hash": "51bf6caec859ce3be5c3cf7b60f635044795c7ec2aa5bf073091e58c31a9ed3a"
+            "url": "https://github.com/microsoft/component-detection/releases/download/v9.1.2/component-detection-win-x64.exe",
+            "hash": "73e1ed5b83a8d60febdebf9b4be9129815d299f6d0922d310bfed634f5c1a2fc"
         }
     },
     "bin": [
