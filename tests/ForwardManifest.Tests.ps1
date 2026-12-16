@@ -1452,3 +1452,110 @@ Describe 'Devin CLI package contracts' {
         $decision.Reason | Should -Match 'url'
     }
 }
+
+Describe 'Memurai package contracts' {
+    It 'unpacks the official x64 MSI into a flat portable layout without registering a service' {
+        $manifest = Get-ForwardManifest 'memurai'
+        $version = $manifest['version']
+
+        $manifest['homepage'] | Should -BeExactly 'https://www.memurai.com/'
+        $manifest['license'] | Should -BeExactly 'Proprietary'
+        $manifest['architecture'].Count | Should -Be 1
+        $manifest['architecture'].Contains('64bit') | Should -BeTrue
+        $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://dist.memurai.com/releases/Memurai-Developer/$version/Memurai-for-Redis-v$version.msi"
+        $manifest['architecture']['64bit']['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
+        $manifest['extract_dir'] | Should -BeExactly 'Memurai'
+        (@($manifest['bin']) -join ',') | Should -BeExactly 'memurai.exe,memurai-cli.exe,memurai-check-aof.exe,memurai-check-rdb.exe'
+        (@($manifest['persist']) -join ',') | Should -BeExactly 'memurai.conf,data'
+        foreach ($scope in @($manifest, $manifest['architecture']['64bit'])) {
+            foreach ($field in @('installer', 'uninstaller', 'shortcuts', 'depends', 'env_add_path', 'env_set')) {
+                $scope.Contains($field) | Should -BeFalse -Because "the MSI is only unpacked, with no service, firewall rule or installer ($field)"
+            }
+        }
+        $notes = @($manifest['notes']) -join "`n"
+        $notes | Should -Match 'INSTALL_SERVICE=0'
+        $notes | Should -Match 'memurai\.conf'
+        $notes | Should -Match '10 days'
+        $notes | Should -Match 'persist'
+    }
+
+    It 'tracks the Developer release version through the official variables API' {
+        $manifest = Get-ForwardManifest 'memurai'
+
+        $manifest['checkver']['url'] | Should -BeExactly 'https://www.memurai.com/api/variables'
+        $manifest['checkver']['jsonpath'] | Should -BeExactly '$.MEMURAI_VERSION_SHORT'
+        $manifest['checkver'].Contains('script') | Should -BeFalse
+        $fixture = '{"MEMURAI_VERSION_SHORT":"9999.0.0","MEMURAI_VERSION":"9999.0.0 - Redis API 8.2"}'
+        Invoke-ForwardJsonPath $fixture $manifest['checkver']['jsonpath'] | Should -BeExactly '9999.0.0'
+    }
+
+    It 'accepts a future Memurai MSI update through the real policy' {
+        $before = Get-ForwardManifest 'memurai'
+        $original = $before | ConvertTo-Json -Depth 100 -Compress
+        $after = $original | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']['architecture']['64bit']
+        $template['hash']['mode'] | Should -BeExactly 'download'
+
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['url'] $version
+        $after['architecture']['64bit']['hash'] = 'a' * 64
+
+        $after['architecture']['64bit']['url'] | Should -BeExactly "https://dist.memurai.com/releases/Memurai-Developer/$version/Memurai-for-Redis-v$version.msi"
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeTrue -Because $decision.Reason
+        $decision.Assets.Count | Should -Be 1
+        $decision.Assets[0].Url | Should -BeExactly $after['architecture']['64bit']['url']
+        $decision.Assets[0].Hash | Should -BeExactly ('a' * 64)
+        ($before | ConvertTo-Json -Depth 100 -Compress) | Should -BeExactly $original
+    }
+
+    It 'rejects a future update that points at a different MSI filename' {
+        $before = Get-ForwardManifest 'memurai'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = "https://dist.memurai.com/releases/Memurai-Developer/$version/Memurai-Developer-v$version.msi"
+        $after['architecture']['64bit']['hash'] = 'a' * 64
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeFalse
+        $decision.Reason | Should -Match 'url'
+    }
+
+    It 'writes a first-run memurai.conf that keeps data and logs in the persist directory' {
+        $manifest = Get-ForwardManifest 'memurai'
+        $preInstall = @($manifest['pre_install']) -join "`n"
+        $dir = Join-Path $TestDrive 'app'
+        $persist_dir = Join-Path $TestDrive 'persist dir'
+        New-Item -ItemType Directory -Path (Join-Path $dir 'Samples') -Force | Out-Null
+        Set-Content -LiteralPath (Join-Path $dir 'Samples/memurai.conf') -Value "port 6379`ndir ./`nlogfile `"memurai-log.txt`"" -NoNewline
+
+        & ([scriptblock]::Create($preInstall))
+
+        $confPath = Join-Path $dir 'memurai.conf'
+        $confPath | Should -Exist
+        $conf = Get-Content -LiteralPath $confPath -Raw
+        $base = $persist_dir -replace '\\', '/'
+        $conf | Should -Match ('(?m)^dir "' + [regex]::Escape($base) + '/data"$')
+        $conf | Should -Match ('(?m)^logfile "' + [regex]::Escape($base) + '/memurai-log.txt"$')
+        $conf | Should -Match '(?m)^port 6379$'
+        $bytes = [IO.File]::ReadAllBytes($confPath)
+        ($bytes[0] -eq 0xEF) | Should -BeFalse
+    }
+
+    It 'keeps an existing persisted memurai.conf when pre_install runs for an update' {
+        $manifest = Get-ForwardManifest 'memurai'
+        $preInstall = @($manifest['pre_install']) -join "`n"
+        $dir = Join-Path $TestDrive 'app-update'
+        $persist_dir = Join-Path $TestDrive 'persist-update'
+        New-Item -ItemType Directory -Path (Join-Path $dir 'Samples'), $persist_dir -Force | Out-Null
+        [IO.File]::WriteAllText((Join-Path $dir 'Samples/memurai.conf'), 'sample')
+        [IO.File]::WriteAllText((Join-Path $persist_dir 'memurai.conf'), "custom`n")
+
+        & ([scriptblock]::Create($preInstall))
+
+        (Test-Path -LiteralPath (Join-Path $dir 'memurai.conf')) | Should -BeFalse
+        (Get-Content -LiteralPath (Join-Path $persist_dir 'memurai.conf') -Raw) | Should -BeExactly "custom`n"
+    }
+}

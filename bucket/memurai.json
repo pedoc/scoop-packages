@@ -1,0 +1,52 @@
+{
+    "version": "8.2.3",
+    "description": "Redis-compatible in-memory data store for Windows (Developer Edition, free for development and testing)",
+    "homepage": "https://www.memurai.com/",
+    "license": "Proprietary",
+    "##": "download.memurai.com only issues expiring signed URLs from /api/request-download-link; dist.memurai.com serves the identical official MSI (SHA256 verified).",
+    "notes": [
+        "This package unpacks the official MSI; it does not install the Memurai Windows service or firewall rule (equivalent to INSTALL_SERVICE=0).",
+        "Start the server in the foreground with the persistent configuration: memurai \"$persist_dir\\memurai.conf\"",
+        "The Developer Edition is free for development and testing only: production use is prohibited, it requires a restart every 10 days, and it limits connected hosts and memory.",
+        "memurai.conf, data and memurai-log.txt are persisted in '$persist_dir'. Stop the server before updating."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://dist.memurai.com/releases/Memurai-Developer/8.2.3/Memurai-for-Redis-v8.2.3.msi",
+            "hash": "52fac211f47c74c16d2ef026ab7a91ae54bba02bde9aa92de959271fae85ee55"
+        }
+    },
+    "extract_dir": "Memurai",
+    "pre_install": [
+        "if (!(Test-Path \"$persist_dir\\memurai.conf\") -and !(Test-Path \"$dir\\memurai.conf\")) {",
+        "    $conf = (Get-Content \"$dir\\Samples\\memurai.conf\" -Raw).TrimEnd()",
+        "    $base = $persist_dir -replace '\\\\', '/'",
+        "    $extra = \"`ndir `\"$base/data`\"`nlogfile `\"$base/memurai-log.txt`\"`n\"",
+        "    [IO.File]::WriteAllText(\"$dir\\memurai.conf\", $conf + $extra, [Text.UTF8Encoding]::new($false))",
+        "}"
+    ],
+    "bin": [
+        "memurai.exe",
+        "memurai-cli.exe",
+        "memurai-check-aof.exe",
+        "memurai-check-rdb.exe"
+    ],
+    "persist": [
+        "memurai.conf",
+        "data"
+    ],
+    "checkver": {
+        "url": "https://www.memurai.com/api/variables",
+        "jsonpath": "$.MEMURAI_VERSION_SHORT"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://dist.memurai.com/releases/Memurai-Developer/$version/Memurai-for-Redis-v$version.msi",
+                "hash": {
+                    "mode": "download"
+                }
+            }
+        }
+    }
+}
