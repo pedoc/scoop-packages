@@ -1,10 +1,10 @@
 {
-    "version": "5.5.0.0",
+    "version": "5.5.3.0",
     "description": "ToDesk 远程控制与远程桌面客户端，免安装解包版",
     "homepage": "https://www.todesk.com",
     "license": "Proprietary",
-    "url": "https://update.todesk.com/irrigation/ToDesk_5.5.0.0.exe#/dl.7z",
-    "hash": "6e513c0f4f484296a52bc7927b05ec43124e92a357829cf7616c4afebf2002d9",
+    "url": "https://update.todesk.com/irrigation/ToDesk_5.5.3.0.exe#/dl.7z",
+    "hash": "e5980c9721b4da3161537f2af96d574567f08e3900ab00ddacc852e09e656610",
     "architecture": {
         "64bit": {
             "pre_install": [
