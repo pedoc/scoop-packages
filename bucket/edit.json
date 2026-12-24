@@ -1,13 +1,13 @@
 {
-    "version": "2.0.0",
+    "version": "2.1.0",
     "description": "We all edit. A simple editor for simple needs.",
     "homepage": "https://github.com/microsoft/edit",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/microsoft/edit/releases/download/v2.0.0/edit-2.0.0-x86_64-windows.zip",
-            "hash": "97b8f2c667faea8f211af5f9c879602949164911d74d16f540bbe31ad46c14cb",
-            "extract_dir": "edit-2.0.0-x86_64-windows"
+            "url": "https://github.com/microsoft/edit/releases/download/v2.1.0/edit-2.1.0-x86_64-windows.zip",
+            "hash": "2e3b14025766ca920d4cc88525002bcb451b97746a41d652a5fa2868abc35b9a",
+            "extract_dir": "edit-2.1.0-x86_64-windows"
         }
     },
     "bin": [
