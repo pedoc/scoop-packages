@@ -1,12 +1,12 @@
 {
-    "version": "2.11.0",
+    "version": "2.12.0",
     "description": "ProxiFyre: A Windows SOCKS5 proxifier leveraging NDISAPI to transparently route TCP and UDP traffic on a per-app basis.",
     "homepage": "https://github.com/wiresock/proxifyre",
     "license": "AGPL-3.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/wiresock/proxifyre/releases/download/v2.11.0/ProxiFyre-v2.11.0-x64.zip",
-            "hash": "bfa21ffb13a5bf6af9c304d276988b5df0e31ec6f829c87512c4eb88330c7150"
+            "url": "https://github.com/wiresock/proxifyre/releases/download/v2.12.0/ProxiFyre-v2.12.0-x64.zip",
+            "hash": "183487eb09737e3bf460aaa0f02d46d32c2011e97662efd263bf23d7753ecc5c"
         }
     },
     "shortcuts": [
