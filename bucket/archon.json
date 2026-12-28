@@ -1,12 +1,12 @@
 {
-    "version": "0.20.2",
+    "version": "0.21.0",
     "description": "Archon CLI — workflow runner",
     "homepage": "https://github.com/coleam00/Archon",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/coleam00/Archon/releases/download/v0.20.2/archon-windows-x64.exe",
-            "hash": "8c07691db765d6306c47d96aa20651b2c6dd210e2a70e729775ff806a71dfac1"
+            "url": "https://github.com/coleam00/Archon/releases/download/v0.21.0/archon-windows-x64.exe",
+            "hash": "6a8d9517c086c9601feda1098a6a95dc9bd546731254301cb4bdb510fcdc13ee"
         }
     },
     "bin": [
