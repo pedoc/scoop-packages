@@ -43,16 +43,17 @@ Describe 'Verified forward payload layouts' {
         $manifest = Get-ForwardManifest 'argus'
         $version = $manifest['version']
 
-        $manifest['homepage'] | Should -BeExactly 'https://github.com/Ray-lea/Argus'
+        $manifest['homepage'] | Should -BeExactly 'https://github.com/pedoc/Argus'
         $manifest['license'] | Should -BeExactly 'AGPL-3.0-or-later'
         $manifest['architecture'].Count | Should -Be 1
         $manifest['architecture'].Contains('64bit') | Should -BeTrue
-        $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/Ray-lea/Argus/releases/download/v$version/Argus_${version}_x64.exe#/argus.exe"
+        $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/pedoc/Argus/releases/download/unsigned-$version/Argus_${version}_x64.exe#/argus.exe"
         $manifest['architecture']['64bit']['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
         $manifest.Contains('bin') | Should -BeFalse
         $manifest['shortcuts'][0][0] | Should -BeExactly 'argus.exe'
         $manifest['shortcuts'][0][1] | Should -BeExactly 'Argus'
-        $manifest['checkver'] | Should -BeExactly 'github'
+        $manifest['checkver']['url'] | Should -BeExactly 'https://github.com/pedoc/Argus/releases'
+        $manifest['checkver']['regex'] | Should -BeExactly 'unsigned-([\d.]+)'
         foreach ($scope in @($manifest, $manifest['architecture']['64bit'])) {
             foreach ($field in @('depends', 'installer', 'uninstaller', 'pre_install', 'post_install', 'persist')) {
                 $scope.Contains($field) | Should -BeFalse -Because "the portable executable needs no $field"
@@ -70,7 +71,7 @@ Describe 'Verified forward payload layouts' {
             Replace('$sha256', '([a-fA-F0-9]{64})').Replace('$basename', [regex]::Escape($basename))
         $checksums = ('a' * 64) + " *Argus_${version}_x64-setup.exe`n" + ('b' * 64) + " *$basename`n"
 
-        $hashUrl | Should -BeExactly "https://github.com/Ray-lea/Argus/releases/download/v$version/SHA256SUMS.txt"
+        $hashUrl | Should -BeExactly "https://github.com/pedoc/Argus/releases/download/unsigned-$version/SHA256SUMS.txt"
         $match = [regex]::Match($checksums, $regex)
         $match.Success | Should -BeTrue
         $match.Groups[1].Value | Should -BeExactly ('b' * 64)
@@ -86,7 +87,7 @@ Describe 'Verified forward payload layouts' {
         $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['url'] $version
         $after['architecture']['64bit']['hash'] = 'a' * 64
 
-        $after['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/Ray-lea/Argus/releases/download/v$version/Argus_${version}_x64.exe#/argus.exe"
+        $after['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/pedoc/Argus/releases/download/unsigned-$version/Argus_${version}_x64.exe#/argus.exe"
         $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
         $decision.Allowed | Should -BeTrue -Because $decision.Reason
         $decision.Assets.Count | Should -Be 1
