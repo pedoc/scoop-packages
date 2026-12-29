@@ -1669,3 +1669,110 @@ Describe 'Redis Windows package contracts' {
         (Get-Content -LiteralPath (Join-Path $persist_dir 'redis.conf') -Raw) | Should -BeExactly "custom`n"
     }
 }
+
+Describe 'Ziplyn archive manager package contracts' {
+    It 'ships the portable x64 bundle with the desktop app, CLI and MCP server' {
+        $manifest = Get-ForwardManifest 'ziplyn'
+        $version = $manifest['version']
+
+        $manifest['homepage'] | Should -BeExactly 'https://github.com/Astral-Yang/ziplyn'
+        $manifest['license'] | Should -BeExactly 'MIT'
+        $manifest['checkver']['github'] | Should -BeExactly 'https://github.com/Astral-Yang/ziplyn'
+        $manifest['architecture'].Count | Should -Be 1
+        $manifest['architecture'].Contains('64bit') | Should -BeTrue
+        $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/Astral-Yang/ziplyn/releases/download/v$version/Ziplyn-$version-windows-x64-portable.zip"
+        $manifest['architecture']['64bit']['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
+        $manifest['architecture']['64bit']['extract_dir'] | Should -BeExactly "ziplyn-$version-windows-x64"
+        $bins = @($manifest['bin'])
+        $bins.Count | Should -Be 3
+        $bins[0] | Should -BeExactly 'ziplyn.exe'
+        $bins[1] | Should -BeExactly 'ziplark.exe'
+        $bins[2] | Should -BeExactly 'ziplark-mcp.exe'
+        $manifest['shortcuts'].Count | Should -Be 1
+        $manifest['shortcuts'][0][0] | Should -BeExactly 'ziplyn.exe'
+        $manifest['shortcuts'][0][1] | Should -BeExactly 'Ziplyn'
+        foreach ($scope in @($manifest, $manifest['architecture']['64bit'])) {
+            foreach ($field in @('installer', 'uninstaller', 'pre_install', 'post_install', 'persist', 'depends')) {
+                $scope.Contains($field) | Should -BeFalse -Because "the portable archive needs no $field"
+            }
+        }
+    }
+
+    It 'binds the future portable hash to its own SHA256SUMS-windows.txt line' {
+        $manifest = Get-ForwardManifest 'ziplyn'
+        $template = $manifest['autoupdate']['architecture']['64bit']
+        $version = '9999.0.0'
+        $url = Expand-ForwardTemplate $template['url'] $version
+        $url | Should -BeExactly "https://github.com/Astral-Yang/ziplyn/releases/download/v$version/Ziplyn-$version-windows-x64-portable.zip"
+        (Expand-ForwardTemplate $template['extract_dir'] $version) | Should -BeExactly "ziplyn-$version-windows-x64"
+
+        $hashUrl = Expand-ForwardTemplate $template['hash']['url'] $version
+        $hashUrl | Should -BeExactly "https://github.com/Astral-Yang/ziplyn/releases/download/v$version/SHA256SUMS-windows.txt"
+        $basename = [IO.Path]::GetFileName(([Uri]$url).AbsolutePath)
+        $template['hash']['regex'] | Should -Match '\$basename'
+        $regex = (Expand-ForwardTemplate $template['hash']['regex'] $version).Replace('$basename', [regex]::Escape($basename))
+        $expected = 'b' * 64
+        $lines = @(
+            ('a' * 64) + "  Ziplyn-$version-x64-setup.exe",
+            $expected + "  Ziplyn-$version-windows-x64-portable.zip",
+            ('c' * 64) + "  Ziplyn-$version-x64.msi",
+            ('d' * 64) + "  Ziplyn-$version-x64.msix"
+        ) -join "`n"
+        $match = [regex]::Match($lines, $regex)
+        $match.Success | Should -BeTrue
+        $match.Groups[1].Value | Should -BeExactly $expected
+        [regex]::IsMatch((('a' * 64) + "  Ziplyn-$version-x64-setup.exe`n"), $regex) | Should -BeFalse
+    }
+
+    It 'accepts a future Ziplyn update through the real update policy' {
+        $before = Get-ForwardManifest 'ziplyn'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']['architecture']['64bit']
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['url'] $version
+        $after['architecture']['64bit']['extract_dir'] = Expand-ForwardTemplate $template['extract_dir'] $version
+        $after['architecture']['64bit']['hash'] = 'a' * 64
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeTrue -Because $decision.Reason
+        $decision.Assets.Count | Should -Be 1
+        $decision.Assets[0].Architecture | Should -BeExactly '64bit'
+        $decision.Assets[0].Url | Should -BeExactly $after['architecture']['64bit']['url']
+        $decision.Assets[0].Hash | Should -BeExactly ('a' * 64)
+    }
+
+    It 'rejects a future update that switches asset variant, leaves a stale extract directory, or rewrites the hash template' {
+        $before = Get-ForwardManifest 'ziplyn'
+        $version = '9999.0.0'
+        $template = $before['autoupdate']['architecture']['64bit']
+
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = "https://github.com/Astral-Yang/ziplyn/releases/download/v$version/Ziplyn-$version-x64-setup.exe"
+        $after['architecture']['64bit']['extract_dir'] = Expand-ForwardTemplate $template['extract_dir'] $version
+        $after['architecture']['64bit']['hash'] = 'a' * 64
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeFalse
+        $decision.Reason | Should -Match 'url'
+
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['url'] $version
+        $after['architecture']['64bit']['extract_dir'] = "ziplyn-$version-windows-x64-portable"
+        $after['architecture']['64bit']['hash'] = 'a' * 64
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeFalse
+        $decision.Reason | Should -Match 'extract_dir'
+
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['url'] $version
+        $after['architecture']['64bit']['extract_dir'] = Expand-ForwardTemplate $template['extract_dir'] $version
+        $after['architecture']['64bit']['hash'] = 'a' * 64
+        $after['autoupdate']['architecture']['64bit']['hash']['regex'] = '(?m)^([a-fA-F0-9]{64})\s+'
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeFalse
+        $decision.Reason | Should -Match 'autoupdate'
+    }
+}
