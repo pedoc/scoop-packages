@@ -1,5 +1,5 @@
 {
-    "version": "0.17.4",
+    "version": "0.19.0",
     "description": "CLI for Multica, an AI-powered browser and workflow automation tool.",
     "homepage": "https://github.com/multica-ai/multica",
     "license": {
@@ -8,8 +8,8 @@
     },
     "architecture": {
         "64bit": {
-            "url": "https://github.com/multica-ai/multica/releases/download/v0.17.4/multica-cli-0.17.4-windows-amd64.zip",
-            "hash": "0968098a772a0c5ba1788bf65186189560e30b37252cde6e6a2608770fc4c093"
+            "url": "https://github.com/multica-ai/multica/releases/download/v0.19.0/multica-cli-0.19.0-windows-amd64.zip",
+            "hash": "a4b3e0960ba40e16f2333fdb8a10ede091d6e8665a5c447679e3cf7f73f5f2f6"
         }
     },
     "bin": "multica.exe",
