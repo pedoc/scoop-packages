@@ -1483,7 +1483,7 @@ Describe 'Memurai package contracts' {
     It 'tracks the Developer release version through the official variables API' {
         $manifest = Get-ForwardManifest 'memurai'
 
-        $manifest['checkver']['url'] | Should -BeExactly 'https://www.memurai.com/api/variables'
+        $manifest['checkver']['url'] | Should -BeExactly 'https://vars.memurai.com/api/variables'
         $manifest['checkver']['jsonpath'] | Should -BeExactly '$.MEMURAI_VERSION_SHORT'
         $manifest['checkver'].Contains('script') | Should -BeFalse
         $fixture = '{"MEMURAI_VERSION_SHORT":"9999.0.0","MEMURAI_VERSION":"9999.0.0 - Redis API 8.2"}'

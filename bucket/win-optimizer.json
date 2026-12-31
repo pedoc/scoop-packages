@@ -1,24 +1,24 @@
 {
-    "version": "17.3",
+    "version": "18.3",
     "description": "The finest Windows Optimizer",
     "homepage": "https://github.com/hellzerg/optimizer",
     "license": "GPL-3.0",
     "notes": "",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/hellzerg/optimizer/releases/download/17.3/Optimizer-17.3.exe",
-            "hash": "6c296b4d149a85d3b1a6cb143349a9b2d062c1b815ff4f92b9c459fdadf53041"
+            "url": "https://github.com/hellzerg/optimizer/releases/download/18.3/Optimizer.exe",
+            "hash": "12b0ebcb03b003fac8ce1bddc08ad55ee61eaa8d97ab7603abfeb673e92e90b9"
         }
     },
     "bin": [
         [
-            "Optimizer-17.3.exe",
+            "Optimizer.exe",
             "Optimizer"
         ]
     ],
     "shortcuts": [
         [
-            "Optimizer-17.3.exe",
+            "Optimizer.exe",
             "Optimizer"
         ]
     ],
@@ -28,20 +28,8 @@
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://github.com/hellzerg/optimizer/releases/download/$version/Optimizer-$version.exe"
+                "url": "https://github.com/hellzerg/optimizer/releases/download/$version/Optimizer.exe"
             }
-        },
-        "bin": [
-            [
-                "Optimizer-$version.exe",
-                "Optimizer"
-            ]
-        ],
-        "shortcuts": [
-            [
-                "Optimizer-$version.exe",
-                "Optimizer"
-            ]
-        ]
+        }
     }
 }
