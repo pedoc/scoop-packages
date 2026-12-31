@@ -1869,3 +1869,54 @@ Describe 'Smooth shell package contracts' {
         $decision.Reason | Should -Match 'url'
     }
 }
+
+Describe 'icloudpd shell package contracts' {
+    It 'ships upstream icloudpd as a standalone x64 CLI with a stable shim name' {
+        $manifest = Get-ForwardManifest 'icloudpd'
+        $version = $manifest['version']
+        $manifest['homepage'] | Should -BeExactly 'https://github.com/icloud-photos-downloader/icloud_photos_downloader'
+        $manifest['license'] | Should -BeExactly 'MIT'
+        $manifest['checkver'] | Should -BeExactly 'github'
+        $manifest['architecture'].Count | Should -Be 1
+        $manifest['architecture'].Contains('64bit') | Should -BeTrue
+        $asset = $manifest['architecture']['64bit']
+        $asset['url'] | Should -BeExactly "https://github.com/icloud-photos-downloader/icloud_photos_downloader/releases/download/v$version/icloudpd-$version-windows-amd64.exe"
+        $asset['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
+        @($manifest['bin']).Count | Should -Be 1
+        $manifest['bin'][0][0] | Should -BeExactly "icloudpd-$version-windows-amd64.exe"
+        $manifest['bin'][0][1] | Should -BeExactly 'icloudpd'
+        $manifest['notes'] | Should -Match '--ignore-indexing-state'
+        foreach ($field in @('depends', 'installer', 'pre_install', 'post_install')) {
+            $manifest.Contains($field) | Should -BeFalse
+        }
+    }
+
+    It 'keeps the icloudpd download on official versioned Windows executables' {
+        $manifest = Get-ForwardManifest 'icloudpd'
+        $template = $manifest['autoupdate']['architecture']['64bit']
+        $futureVersion = '9999.0.0'
+        $futureUrl = Expand-ForwardTemplate $template['url'] $futureVersion
+        $futureUrl | Should -BeExactly "https://github.com/icloud-photos-downloader/icloud_photos_downloader/releases/download/v$futureVersion/icloudpd-$futureVersion-windows-amd64.exe"
+        $template['hash']['mode'] | Should -BeExactly 'download'
+        $binTemplate = $manifest['autoupdate']['bin']
+        (Expand-ForwardTemplate $binTemplate[0][0] $futureVersion) | Should -BeExactly "icloudpd-$futureVersion-windows-amd64.exe"
+        $binTemplate[0][1] | Should -BeExactly 'icloudpd'
+    }
+
+    It 'accepts a future icloudpd update through the real update policy' {
+        $before = Get-ForwardManifest 'icloudpd'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['architecture']['64bit']['url'] $version
+        $after['architecture']['64bit']['hash'] = 'a' * 64
+        $target = Expand-ForwardTemplate $template['bin'][0][0] $version
+        $after['bin'] = ,@($target, 'icloudpd')
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeTrue -Because $decision.Reason
+        $decision.Assets.Count | Should -Be 1
+        $decision.Assets[0].Url | Should -BeExactly $after['architecture']['64bit']['url']
+    }
+}

@@ -1,36 +1,34 @@
 {
-    "version": "1.32.4-windows.1",
+    "version": "1.37.1",
     "description": "A command-line tool to download photos from iCloud",
-    "homepage": "https://github.com/pedoc/icloud_photos_downloader",
+    "homepage": "https://github.com/icloud-photos-downloader/icloud_photos_downloader",
     "license": "MIT",
-    "notes": "Includes indexing state diagnostics from the pedoc fork. This does not bypass Apple's indexing check.",
+    "notes": "Use --ignore-indexing-state to continue when iCloud reports library indexing is still in progress; the listing may then be incomplete. This does not bypass Apple's indexing check.",
     "architecture": {
         "64bit": {
-            "url": "https://gh-proxy.org/https://github.com/pedoc/icloud_photos_downloader/releases/download/v1.32.4-windows.1/icloudpd-1.32.4-windows-amd64.exe",
-            "hash": "5bcd9570bc7b1a2eca5b1779a027852a6a7af18cd832d070b0b99f036472971f"
+            "url": "https://github.com/icloud-photos-downloader/icloud_photos_downloader/releases/download/v1.37.1/icloudpd-1.37.1-windows-amd64.exe",
+            "hash": "79ee55cf4e26a5690aea2469c845ffc5309583e08a182dcf67b88a06df699ee4"
         }
     },
     "bin": [
         [
-            "icloudpd-1.32.4-windows-amd64.exe",
+            "icloudpd-1.37.1-windows-amd64.exe",
             "icloudpd"
         ]
     ],
-    "checkver": {
-        "url": "https://api.github.com/repos/pedoc/icloud_photos_downloader/releases/latest",
-        "jsonpath": "$.assets[*].browser_download_url",
-        "regex": "download/(?<tag>v(?<ver>[\\d.]+)-windows\\.(?<revision>\\d+))/(?<asset>icloudpd-[\\d.]+-windows-amd64\\.exe)(?![\\w.])",
-        "replace": "${ver}-windows.${revision}"
-    },
+    "checkver": "github",
     "autoupdate": {
         "architecture": {
             "64bit": {
-                "url": "https://gh-proxy.org/https://github.com/pedoc/icloud_photos_downloader/releases/download/v$version/icloudpd-$matchHead-windows-amd64.exe"
+                "url": "https://github.com/icloud-photos-downloader/icloud_photos_downloader/releases/download/v$version/icloudpd-$version-windows-amd64.exe",
+                "hash": {
+                    "mode": "download"
+                }
             }
         },
         "bin": [
             [
-                "icloudpd-$matchHead-windows-amd64.exe",
+                "icloudpd-$version-windows-amd64.exe",
                 "icloudpd"
             ]
         ]
