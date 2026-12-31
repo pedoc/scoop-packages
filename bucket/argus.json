@@ -1,13 +1,13 @@
 {
-    "version": "0.10.0",
+    "version": "0.10.1",
     "description": "A modern Windows task manager built with Rust and GPUI.",
     "homepage": "https://github.com/pedoc/Argus",
     "license": "AGPL-3.0-or-later",
     "notes": "Portable edition built from the upstream source without the shared EV code-signing certificate. Use 'scoop update argus' for updates. Settings and history remain in AppData. Scoop does not install the optional privileged service or sensor driver.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/pedoc/Argus/releases/download/unsigned-0.10.0/Argus_0.10.0_x64.exe#/argus.exe",
-            "hash": "3609c64db6a37a49612686cff0a1cf12ee6b83c374a1f0e7dcedc9a4e4acf1f6"
+            "url": "https://github.com/pedoc/Argus/releases/download/unsigned-0.10.1/Argus_0.10.1_x64.exe#/argus.exe",
+            "hash": "9049e66fa3cf23b11bede93ec94c09f579861915762a648719df06c3b1361f02"
         }
     },
     "shortcuts": [
