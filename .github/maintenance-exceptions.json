@@ -364,11 +364,6 @@
             "source": "https://api.github.com/repos/pedoc/build-glances/releases/latest"
         },
         {
-            "app": "icloudpd",
-            "reason": "Historical version omits the fork packaging revision. Forward detection preserves actual version 1.32.4-windows.1, with verified Scoop ordering for later revisions and correct fork/tag/asset captures. Current version/URL/hash/bin remain unchanged.",
-            "source": "https://api.github.com/repos/pedoc/icloud_photos_downloader/releases/latest"
-        },
-        {
             "app": "imagemagick-portable",
             "reason": "Historical ZIP and host are stale. Official forward RDF identifies Q16 x64 7z, and bounded archive metadata proves magick.exe is at archive root. Obsolete extract_dir was removed as setup metadata; current version/URL/hash remain unchanged. No full-byte equivalence is claimed.",
             "source": "https://download.imagemagick.org/archive/binaries/digest.rdf"
