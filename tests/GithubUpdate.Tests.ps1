@@ -215,6 +215,42 @@ Describe 'GitHub publication authorization and fresh evidence' {
         }
     }
 
+    It 'retries the same head-bound merge when a concurrent merge moved the base' {
+        $script:putAttempts = 0
+        Mock Invoke-GithubApi -ModuleName github-update {
+            if ($Method -eq 'GET') { return @(@{ context = 'scoop/update-validation'; state = 'success'; creator = @{ login = 'github-actions[bot]' }; target_url = 'https://github.com/owner/repo/actions/runs/123/attempts/2' }) }
+            $script:putAttempts++
+            if ($script:putAttempts -eq 1) { throw 'GitHub CLI failed with exit code 1.' }
+            return @{ merged = $true }
+        }
+        $result = Invoke-GithubUpdate -Mode Merge @script:common -ValidationPath $script:validationPath -ValidationSucceeded:$true
+        $result.Merged | Should -BeTrue
+        $result.published | Should -BeTrue
+        Should -Invoke Invoke-GithubApi -ModuleName github-update -Times 2 -Exactly -ParameterFilter {
+            $Method -eq 'PUT' -and $Endpoint -eq 'repos/owner/repo/pulls/17/merge' -and
+            $Body.sha -eq ('a' * 40) -and $Body.merge_method -eq 'merge'
+        }
+    }
+
+    It 'reports success when the failed Merge API call had already merged the exact head' {
+        $script:pullCalls = 0
+        $mergedPull = $script:pull.Clone()
+        $mergedPull.state = 'merged'
+        Mock Get-GithubPull -ModuleName github-update {
+            $script:pullCalls++
+            if ($script:pullCalls -ge 3) { return $mergedPull }
+            return $script:pull
+        }
+        Mock Invoke-GithubApi -ModuleName github-update {
+            if ($Method -eq 'GET') { return @(@{ context = 'scoop/update-validation'; state = 'success'; creator = @{ login = 'github-actions[bot]' }; target_url = 'https://github.com/owner/repo/actions/runs/123/attempts/2' }) }
+            throw 'GitHub CLI failed with exit code 1.'
+        }
+        $result = Invoke-GithubUpdate -Mode Merge @script:common -ValidationPath $script:validationPath -ValidationSucceeded:$true
+        $result.Merged | Should -BeTrue
+        $result.published | Should -BeTrue
+        Should -Invoke Invoke-GithubApi -ModuleName github-update -Times 1 -Exactly -ParameterFilter { $Method -eq 'PUT' }
+    }
+
     It 'does not report success for HTTP 200 merged=false or denied merge' {
         Mock Invoke-GithubApi -ModuleName github-update {
             if ($Method -eq 'GET') { return @(@{ context = 'scoop/update-validation'; state = 'success'; creator = @{ login = 'github-actions[bot]' }; target_url = 'https://github.com/owner/repo/actions/runs/123/attempts/2' }) }
