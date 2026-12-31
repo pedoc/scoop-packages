@@ -252,7 +252,30 @@ function Invoke-GithubMerge {
     Assert-GithubPullIdentity -Pull $pull -Repository $Context.Repository -App $Context.App -BaseBranch $Context.BaseBranch -PrNumber $Context.PrNumber -ExpectedHead $Context.ExpectedHead
     $base = Get-GithubBaseState -Repository $Context.Repository -BaseBranch $Context.BaseBranch -App $Context.App -ScoopHome $Context.ScoopHome
     Assert-GithubFreshInput -Evidence $evidence -BaseState $base
-    $response = Invoke-GithubApi -Method PUT -Endpoint "repos/$($Context.Repository)/pulls/$($Context.PrNumber)/merge" -Body @{ sha = $Context.ExpectedHead; merge_method = 'merge' } -Enabled $Context.Enabled -Publish $Context.Publish
+    # A concurrent merge of another package can move the base between the freshness re-read and
+    # this Merge API call, which GitHub rejects without merging. Retry the same head-bound merge.
+    $attempts = 3
+    $response = $null
+    for ($attempt = 1; $attempt -le $attempts; $attempt++) {
+        try {
+            $response = Invoke-GithubApi -Method PUT -Endpoint "repos/$($Context.Repository)/pulls/$($Context.PrNumber)/merge" -Body @{ sha = $Context.ExpectedHead; merge_method = 'merge' } -Enabled $Context.Enabled -Publish $Context.Publish
+            break
+        } catch {
+            # The failed call may still have merged the exact head; never report a different merge.
+            $current = Get-GithubPull -Repository $Context.Repository -PrNumber $Context.PrNumber
+            if ($current.state -ceq 'merged' -and $current.number -eq $Context.PrNumber -and
+                $current.user.login -ceq 'github-actions[bot]' -and $current.head.sha -ceq $Context.ExpectedHead -and
+                $current.head.ref -ceq "automation/update-$($Context.App)" -and $current.base.ref -ceq $Context.BaseBranch) {
+                return Get-GithubUpdateResult -Merged $true -Published $true -Details @{ headSha = $Context.ExpectedHead }
+            }
+            if ($attempt -ge $attempts) { throw }
+            Start-Sleep -Seconds 2
+            $pull = Get-GithubPull -Repository $Context.Repository -PrNumber $Context.PrNumber
+            Assert-GithubPullIdentity -Pull $pull -Repository $Context.Repository -App $Context.App -BaseBranch $Context.BaseBranch -PrNumber $Context.PrNumber -ExpectedHead $Context.ExpectedHead
+            $base = Get-GithubBaseState -Repository $Context.Repository -BaseBranch $Context.BaseBranch -App $Context.App -ScoopHome $Context.ScoopHome
+            Assert-GithubFreshInput -Evidence $evidence -BaseState $base
+        }
+    }
     if ($response.merged -isnot [bool] -or -not $response.merged) { throw 'PR was not merged; protections or conflicts may require manual attention.' }
     return Get-GithubUpdateResult -Merged $true -Published $true -Details @{ headSha = $Context.ExpectedHead }
 }
