@@ -1776,3 +1776,96 @@ Describe 'Ziplyn archive manager package contracts' {
         $decision.Reason | Should -Match 'autoupdate'
     }
 }
+
+Describe 'Smooth shell package contracts' {
+    It 'ships the official x64 and arm64 single-file executables with matching shims and shortcuts' {
+        $manifest = Get-ForwardManifest 'smooth'
+        $version = $manifest['version']
+
+        $manifest['homepage'] | Should -BeExactly 'https://github.com/fursonek/smooth'
+        $manifest['license'] | Should -BeExactly 'GPL-3.0-only'
+        $manifest['checkver']['github'] | Should -BeExactly 'https://github.com/fursonek/smooth'
+        $manifest['architecture'].Count | Should -Be 2
+        $manifest['architecture']['64bit']['url'] | Should -BeExactly "https://github.com/fursonek/smooth/releases/download/v$version/smooth.exe"
+        $manifest['architecture']['64bit']['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
+        $manifest['architecture']['arm64']['url'] | Should -BeExactly "https://github.com/fursonek/smooth/releases/download/v$version/smooth-arm64.exe"
+        $manifest['architecture']['arm64']['hash'] | Should -Match '^[a-fA-F0-9]{64}$'
+        $manifest['architecture']['64bit']['bin'] | Should -BeExactly 'smooth.exe'
+        $armBins = @($manifest['architecture']['arm64']['bin'])
+        $armBins.Count | Should -Be 1
+        $armBins[0][0] | Should -BeExactly 'smooth-arm64.exe'
+        $armBins[0][1] | Should -BeExactly 'smooth'
+        $manifest['architecture']['64bit']['shortcuts'][0][0] | Should -BeExactly 'smooth.exe'
+        $manifest['architecture']['64bit']['shortcuts'][0][1] | Should -BeExactly 'Smooth'
+        $manifest['architecture']['arm64']['shortcuts'][0][0] | Should -BeExactly 'smooth-arm64.exe'
+        $manifest['architecture']['arm64']['shortcuts'][0][1] | Should -BeExactly 'Smooth'
+        foreach ($scope in @($manifest, $manifest['architecture']['64bit'], $manifest['architecture']['arm64'])) {
+            foreach ($field in @('installer', 'uninstaller', 'pre_install', 'post_install', 'persist', 'depends')) {
+                $scope.Contains($field) | Should -BeFalse -Because "the single-file executable needs no $field"
+            }
+        }
+    }
+
+    It 'binds each future architecture hash to its own SHA256SUMS.txt line' {
+        $manifest = Get-ForwardManifest 'smooth'
+        $template = $manifest['autoupdate']
+        $hash = $template['hash']
+        $version = '9999.0.0'
+        $hashUrl = Expand-ForwardTemplate $hash['url'] $version
+        $hashUrl | Should -BeExactly "https://github.com/fursonek/smooth/releases/download/v$version/SHA256SUMS.txt"
+        $hash['regex'] | Should -Match '\$basename'
+        $lines = @(
+            ('a' * 64) + '  smooth-arm64.exe',
+            ('b' * 64) + '  smooth.exe'
+        ) -join "`n"
+        foreach ($arch in @('64bit', 'arm64')) {
+            $url = Expand-ForwardTemplate $template['architecture'][$arch]['url'] $version
+            $basename = [IO.Path]::GetFileName(([Uri]$url).AbsolutePath)
+            $regex = (Expand-ForwardTemplate $hash['regex'] $version).Replace('$basename', [regex]::Escape($basename))
+            $match = [regex]::Match($lines, $regex)
+            $match.Success | Should -BeTrue -Because "the template must find $basename in SHA256SUMS.txt"
+            $expected = if ($arch -eq '64bit') { 'b' * 64 } else { 'a' * 64 }
+            $match.Groups[1].Value | Should -BeExactly $expected
+        }
+        $x64Regex = (Expand-ForwardTemplate $hash['regex'] $version).Replace('$basename', [regex]::Escape('smooth.exe'))
+        [regex]::IsMatch((('a' * 64) + '  smooth-arm64.exe' + "`n"), $x64Regex) | Should -BeFalse
+    }
+
+    It 'accepts a future smooth update for both architectures through the real update policy' {
+        $before = Get-ForwardManifest 'smooth'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['architecture']['64bit']['url'] $version
+        $after['architecture']['64bit']['hash'] = 'd' * 64
+        $after['architecture']['arm64']['url'] = Expand-ForwardTemplate $template['architecture']['arm64']['url'] $version
+        $after['architecture']['arm64']['hash'] = 'e' * 64
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeTrue -Because $decision.Reason
+        $decision.Assets.Count | Should -Be 2
+        $decision.Assets[0].Architecture | Should -BeExactly '64bit'
+        $decision.Assets[0].Url | Should -BeExactly $after['architecture']['64bit']['url']
+        $decision.Assets[0].Hash | Should -BeExactly ('d' * 64)
+        $decision.Assets[1].Architecture | Should -BeExactly 'arm64'
+        $decision.Assets[1].Url | Should -BeExactly $after['architecture']['arm64']['url']
+        $decision.Assets[1].Hash | Should -BeExactly ('e' * 64)
+    }
+
+    It 'rejects a future update that swaps the x64 and arm64 executables' {
+        $before = Get-ForwardManifest 'smooth'
+        $after = $before | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
+        $version = '9999.0.0'
+        $template = $before['autoupdate']
+        $after['version'] = $version
+        $after['architecture']['64bit']['url'] = Expand-ForwardTemplate $template['architecture']['arm64']['url'] $version
+        $after['architecture']['64bit']['hash'] = 'd' * 64
+        $after['architecture']['arm64']['url'] = Expand-ForwardTemplate $template['architecture']['64bit']['url'] $version
+        $after['architecture']['arm64']['hash'] = 'e' * 64
+
+        $decision = Get-ManifestUpdateDecision -Before $before -After $after -ScoopHome $core
+        $decision.Allowed | Should -BeFalse
+        $decision.Reason | Should -Match 'url'
+    }
+}
