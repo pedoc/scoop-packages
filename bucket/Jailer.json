@@ -1,12 +1,12 @@
 {
-    "version": "17.3.5",
+    "version": "17.3.6",
     "description": "Database Subsetting and Relational Data Browsing Tool.",
     "homepage": "https://github.com/Wisser/Jailer",
     "license": "Apache-2.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Wisser/Jailer/releases/download/v17.3.5/jailer_17.3.5.zip",
-            "hash": "9a67d412dcb96bb2ac4cd921a018edb609ba41cc69328706a77ae6a0accfdfed",
+            "url": "https://github.com/Wisser/Jailer/releases/download/v17.3.6/jailer_17.3.6.zip",
+            "hash": "607b9f391c5f37dd5b22a0b87a1666a0b2b8a7925704b901e30ca54bf78b8bcb",
             "extract_dir": "jailer"
         }
     },
