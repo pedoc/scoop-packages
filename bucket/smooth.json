@@ -1,5 +1,5 @@
 {
-    "version": "0.7.1",
+    "version": "0.7.2",
     "description": "A shell for Windows 11: a floating bar of glass islands and one pill that grows into a home panel, Start menu and window switcher",
     "homepage": "https://github.com/fursonek/smooth",
     "license": "GPL-3.0-only",
@@ -11,8 +11,8 @@
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/fursonek/smooth/releases/download/v0.7.1/smooth.exe",
-            "hash": "6dffd3ca52b0dbb9ea70efc86d2f6f89399670c76a97ab0f85f299c4136424d0",
+            "url": "https://github.com/fursonek/smooth/releases/download/v0.7.2/smooth.exe",
+            "hash": "7e2b1bdf2098604b84ed1573706a169a05842d00cf5a40618e82515b2d23c74c",
             "bin": "smooth.exe",
             "shortcuts": [
                 [
@@ -22,8 +22,8 @@
             ]
         },
         "arm64": {
-            "url": "https://github.com/fursonek/smooth/releases/download/v0.7.1/smooth-arm64.exe",
-            "hash": "fc9eb96f8df5fd26de44c559efa66b889602f4a3f59085d815d1c97b25693456",
+            "url": "https://github.com/fursonek/smooth/releases/download/v0.7.2/smooth-arm64.exe",
+            "hash": "b8b26de7b309ca60e315c46f85b463b884fece59b80cfa0a398edd413011a4f4",
             "bin": [
                 [
                     "smooth-arm64.exe",
